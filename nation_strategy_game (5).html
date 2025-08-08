@@ -1,0 +1,2721 @@
+                document.getElementById('countryDescription').textContent = `Leading ${this.playerCountry} in the ${this.getEraDisplayName()}`;
+                document.getElementById('ideologyName').textContent = this.gameState.ideology;
+                document.getElementById('nextTurn').style.display = 'block';
+                
+                // Highlight player country on map
+                document.querySelectorAll('.country').forEach(country => {
+                    if (country.dataset.name === this.playerCountry) {
+                        country.classList.add('player');
+                    }
+                });
+                
+                this.initializeWorldState();
+                this.setupEraActions();
+                this.updateDisplay();
+                this.updateRelationsDisplay();
+                this.addLogEntry(`🎌 You now lead ${this.playerCountry} in the ${this.getEraDisplayName()}!`);
+            }
+            
+            setupEraActions() {
+                const eraActions = document.getElementById('eraActions');
+                eraActions.innerHTML = '';
+                
+                let actions = [];
+                
+                switch(this.selectedEra) {
+                    case 'colonial':
+                        actions = [
+                            { id: 'colonize', text: '🗺️ Colonize', class: 'economy' },
+                            { id: 'trade', text: '⛵ Trade Routes', class: 'economy' },
+                            { id: 'missionary', text: '✝️ Missions', class: 'diplomacy' },
+                            { id: 'pirates', text: '🏴‍☠️ Privateers', class: 'military' },
+                            { id: 'nobles', text: '👑 Court Politics', class: 'espionage' },
+                            { id: 'revolution', text: '⚡ Suppress Revolt', class: 'military' }
+                        ];
+                        break;
+                    case 'ww2':
+                        actions = [
+                            { id: 'industry', text: '🏭 War Production', class: 'economy' },
+                            { id: 'resistance', text: '🥷 Resistance', class: 'espionage' },
+                            { id: 'propaganda', text: '📻 Propaganda', class: 'diplomacy' },
+                            { id: 'technology', text: '🔬 Research', class: 'economy' },
+                            { id: 'mobilize', text: '📯 Mobilization', class: 'military' },
+                            { id: 'holocaust', text: '💀 War Crimes', class: 'military' }
+                        ];
+                        break;
+                    case 'modern':
+                        actions = [
+                            { id: 'cyber', text: '💻 Cyber Warfare', class: 'espionage' },
+                            { id: 'sanctions', text: '💼 Sanctions', class: 'economy' },
+                            { id: 'climate', text: '🌍 Climate Action', class: 'diplomacy' },
+                            { id: 'space', text: '🚀 Space Program', class: 'economy' },
+                            { id: 'terrorism', text: '💣 Counter-Terror', class: 'military' },
+                            { id: 'media', text: '📺 Information War', class: 'espionage' }
+                        ];
+                        break;
+                }
+                
+                actions.forEach(action => {
+                    const btn = document.createElement('button');
+                    btn.className = `btn ${action.class}`;
+                    btn.id = action.id + 'Btn';
+                    btn.textContent = action.text;
+                    btn.addEventListener('click', () => this.handleEraAction(action.id));
+                    eraActions.appendChild(btn);
+                });
+            }
+            
+            handleEraAction(actionId) {
+                switch(actionId) {
+                    case 'colonize':
+                        this.showColonizationOptions();
+                        break;
+                    case 'trade':
+                        this.showTradeRouteOptions();
+                        break;
+                    case 'missionary':
+                        this.showMissionaryOptions();
+                        break;
+                    case 'pirates':
+                        this.showPrivateerOptions();
+                        break;
+                    case 'nobles':
+                        this.showCourtPolitics();
+                        break;
+                    case 'revolution':
+                        this.showRevolutionSuppression();
+                        break;
+                    case 'industry':
+                        this.showWarProduction();
+                        break;
+                    case 'resistance':
+                        this.showResistanceOptions();
+                        break;
+                    case 'propaganda':
+                        this.showPropagandaOptions();
+                        break;
+                    case 'technology':
+                        this.showResearchOptions();
+                        break;
+                    case 'mobilize':
+                        this.showMobilizationOptions();
+                        break;
+                    case 'holocaust':
+                        this.showWarCrimesOptions();
+                        break;
+                    case 'cyber':
+                        this.showCyberWarfareOptions();
+                        break;
+                    case 'sanctions':
+                        this.showSanctionsOptions();
+                        break;
+                    case 'climate':
+                        this.showClimateOptions();
+                        break;
+                    case 'space':
+                        this.showSpaceProgram();
+                        break;
+                    case 'terrorism':
+                        this.showCounterTerrorism();
+                        break;
+                    case 'media':
+                        this.showInformationWarfare();
+                        break;
+                }
+            }
+            
+            showColonizationOptions() {
+                const uncolonizedRegions = [
+                    "North America", "South America", "Africa", "India", "Southeast Asia", "Australia"
+                ];
+                
+                this.showDecision({
+                    title: "🗺️ Colonial Expansion",
+                    text: "Your explorers have identified new territories ripe for colonization. Each region offers different resources and challenges. Where should you focus your colonial efforts?",
+                    options: [
+                        {
+                            text: "Establish North American colonies for fur trade",
+                            type: "economic",
+                            effects: { treasury: 15, industry: 12, influence: 10, military: -5 },
+                            description: "Lucrative fur trade but conflict with natives"
+                        },
+                        {
+                            text: "Secure South American silver mines",
+                            type: "aggressive",
+                            effects: { treasury: 25, military: -10, stability: -8, industry: 8 },
+                            description: "Enormous wealth but requires military commitment"
+                        },
+                        {
+                            text: "Build African trading posts for slaves and gold",
+                            type: "economic",
+                            effects: { treasury: 20, industry: 15, stability: -5, influence: -8 },
+                            description: "Profitable but morally questionable enterprise"
+                        },
+                        {
+                            text: "Focus on domestic development instead",
+                            type: "conservative",
+                            effects: { stability: 15, industry: 10, technology: 8, treasury: -5 },
+                            description: "Safe investment in homeland improvement"
+                        }
+                    ]
+                });
+            }
+            
+            showActionTargets(actionType) {
+                this.currentAction = actionType;
+                const targetSelection = document.getElementById('targetSelection');
+                const targetGrid = document.getElementById('targetGrid');
+                
+                targetSelection.style.display = 'block';
+                targetGrid.innerHTML = '';
+                
+                const countries = Object.keys(this.countryStats[this.selectedEra])
+                    .filter(country => country !== this.playerCountry);
+                
+                countries.forEach(country => {
+                    const relation = this.relations[this.playerCountry]?.[country] || 'neutral';
+                    const btn = document.createElement('button');
+                    btn.className = 'target-btn';
+                    btn.textContent = `${country} (${relation})`;
+                    btn.addEventListener('click', () => this.executeAction(actionType, country));
+                    targetGrid.appendChild(btn);
+                });
+            }
+            
+            executeAction(actionType, targetCountry) {
+                document.getElementById('targetSelection').style.display = 'none';
+                
+                switch(actionType) {
+                    case 'war':
+                        this.declareWar(targetCountry);
+                        break;
+                    case 'diplomacy':
+                        this.showDiplomacyOptions(targetCountry);
+                        break;
+                    case 'espionage':
+                        this.showEspionageOptions(targetCountry);
+                        break;
+                }
+            }
+            
+            declareWar(targetCountry) {
+                const targetStats = this.countryStats[this.selectedEra][targetCountry];
+                const currentRelation = this.relations[this.playerCountry]?.[targetCountry] || 'neutral';
+                
+                this.showDecision({
+                    title: `⚔️ Declaration of War Against ${targetCountry}`,
+                    text: `Your military advisors present the case for war against ${targetCountry}. They currently have ${targetStats.military} military strength and are ${currentRelation} towards you. This decision will have far-reaching consequences for your nation and the world.`,
+                    options: [
+                        {
+                            text: `Declare total war and mobilize all resources`,
+                            type: "aggressive",
+                            effects: { military: -20, treasury: -15, influence: -10, stability: -8 },
+                            description: "All-out conflict with massive commitment",
+                            special: 'declare_war',
+                            target: targetCountry
+                        },
+                        {
+                            text: `Limited military action for specific objectives`,
+                            type: "military",
+                            effects: { military: -10, treasury: -8, influence: -5, stability: -3 },
+                            description: "Focused campaign with limited goals",
+                            special: 'limited_war',
+                            target: targetCountry
+                        },
+                        {
+                            text: `Economic blockade and diplomatic pressure`,
+                            type: "economic",
+                            effects: { treasury: -5, influence: 8, stability: 3, military: 5 },
+                            description: "Non-military pressure tactics",
+                            special: 'economic_war',
+                            target: targetCountry
+                        },
+                        {
+                            text: `Seek international coalition against them`,
+                            type: "diplomatic",
+                            effects: { influence: 15, treasury: -10, military: 5, stability: 5 },
+                            description: "Multilateral approach to conflict",
+                            special: 'coalition_war',
+                            target: targetCountry
+                        },
+                        {
+                            text: `Maintain peace and focus on internal affairs`,
+                            type: "neutral",
+                            effects: { stability: 10, industry: 5, treasury: 8, influence: -3 },
+                            description: "Avoid conflict entirely"
+                        }
+                    ]
+                });
+            }
+            
+            showDiplomacyOptions(targetCountry) {
+                const currentRelation = this.relations[this.playerCountry]?.[targetCountry] || 'neutral';
+                const targetStats = this.countryStats[this.selectedEra][targetCountry];
+                
+                this.showDecision({
+                    title: `🤝 Diplomatic Relations with ${targetCountry}`,
+                    text: `Your foreign ministry proposes various diplomatic initiatives with ${targetCountry}. They follow ${targetStats.ideology} and are currently ${currentRelation} towards you. Your diplomatic approach could reshape regional politics.`,
+                    options: [
+                        {
+                            text: `Propose formal military alliance`,
+                            type: "diplomatic",
+                            effects: { influence: 15, military: 10, treasury: -8, stability: 5 },
+                            description: "Strong partnership but obligations",
+                            special: 'alliance',
+                            target: targetCountry
+                        },
+                        {
+                            text: `Negotiate comprehensive trade agreement`,
+                            type: "economic",
+                            effects: { treasury: 12, industry: 8, influence: 5, stability: 3 },
+                            description: "Economic benefits through cooperation",
+                            special: 'trade_deal',
+                            target: targetCountry
+                        },
+                        {
+                            text: `Cultural exchange and diplomatic missions`,
+                            type: "progressive",
+                            effects: { influence: 8, stability: 5, technology: 5, treasury: -3 },
+                            description: "Soft power through cultural ties"
+                        },
+                        {
+                            text: `Non-aggression pact with territorial guarantees`,
+                            type: "neutral",
+                            effects: { stability: 10, influence: 5, military: -3, treasury: 3 },
+                            description: "Peaceful coexistence agreement"
+                        },
+                        {
+                            text: `Establish federation or confederation`,
+                            type: "progressive",
+                            effects: { influence: 20, stability: -10, treasury: -12, military: 15 },
+                            description: "Political union with shared sovereignty",
+                            special: 'federation',
+                            target: targetCountry
+                        }
+                    ]
+                });
+            }
+            
+            showEspionageOptions(targetCountry) {
+                this.showDecision({
+                    title: `🕵️ Intelligence Operations Against ${targetCountry}`,
+                    text: `Your spymasters propose various covert operations against ${targetCountry}. These shadowy activities could provide crucial advantages but risk international incidents if discovered.`,
+                    options: [
+                        {
+                            text: `Infiltrate government and steal state secrets`,
+                            type: "espionage",
+                            effects: { technology: 12, influence: 8, treasury: -8, stability: -5 },
+                            description: "Valuable intelligence but high risk"
+                        },
+                        {
+                            text: `Sabotage military installations and supply lines`,
+                            type: "aggressive",
+                            effects: { military: 10, influence: -15, stability: -8, treasury: -5 },
+                            description: "Weaken enemy but risk war"
+                        },
+                        {
+                            text: `Fund opposition groups and dissidents`,
+                            type: "espionage",
+                            effects: { influence: 10, treasury: -12, stability: 5, technology: 3 },
+                            description: "Destabilize from within"
+                        },
+                        {
+                            text: `Propaganda campaign to turn public opinion`,
+                            type: "diplomatic",
+                            effects: { influence: 12, stability: 3, treasury: -5, technology: 5 },
+                            description: "Information warfare tactics"
+                        },
+                        {
+                            text: `Industrial espionage and technology theft`,
+                            type: "economic",
+                            effects: { technology: 15, industry: 8, treasury: -8, influence: -5 },
+                            description: "Steal technological advantages"
+                        }
+                    ]
+                });
+            }
+            
+            showEconomicActions() {
+                this.showDecision({
+                    title: "💼 Economic Policy Decisions",
+                    text: "Your economic advisors present various strategies to strengthen your nation's finances and industrial capacity. Each approach has different implications for your treasury, industry, and international standing.",
+                    options: [
+                        {
+                            text: "Massive infrastructure development program",
+                            type: "economic",
+                            effects: { industry: 15, treasury: -20, stability: 8, technology: 5 },
+                            description: "Long-term investment in national capacity"
+                        },
+                        {
+                            text: "Establish national bank and monetary system",
+                            type: "economic",
+                            effects: { treasury: 20, stability: 10, influence: 8, industry: -3 },
+                            description: "Financial modernization and control"
+                        },
+                        {
+                            text: "Encourage free trade and remove barriers",
+                            type: "progressive",
+                            effects: { treasury: 12, industry: 8, influence: 5, stability: -5 },
+                            description: "Economic liberalization benefits"
+                        },
+                        {
+                            text: "Implement protective tariffs and subsidies",
+                            type: "conservative",
+                            effects: { industry: 12, treasury: 5, influence: -8, stability: 5 },
+                            description: "Protect domestic industries"
+                        },
+                        {
+                            text: "Focus on technological innovation and research",
+                            type: "progressive",
+                            effects: { technology: 18, treasury: -15, industry: 5, influence: 8 },
+                            description: "Investment in future capabilities"
+                        }
+                    ]
+                });
+            }
+            
+            nextTurn() {
+                this.turn++;
+                document.getElementById('turnCounter').textContent = this.turn;
+                
+                // Check for country-specific events
+                const countryEvents = this.events[this.selectedEra]?.[this.playerCountry];
+                if (countryEvents && countryEvents.length > 0 && Math.random() > 0.3) {
+                    const randomEvent = countryEvents[Math.floor(Math.random() * countryEvents.length)];
+                    this.showDecision(randomEvent);
+                } else {
+                    this.generateGenericEvent();
+                }
+                
+                // Simulate world events
+                this.simulateWorldEvents();
+                this.updateRelations();
+                this.checkGameOver();
+            }
+            
+            generateGenericEvent() {
+                const genericEvents = [
+                    {
+                        title: "Economic Downturn",
+                        text: "A severe economic recession threatens your nation's prosperity. Unemployment rises, trade declines, and social unrest grows. How will you respond to this crisis?",
+                        options: [
+                            { 
+                                text: "Massive government stimulus spending", 
+                                type: "economic",
+                                effects: { treasury: -20, stability: 15, industry: 10, influence: 5 },
+                                description: "Keynesian approach to economic recovery"
+                            },
+                            { 
+                                text: "Austerity measures and fiscal responsibility", 
+                                type: "conservative",
+                                effects: { treasury: 15, stability: -15, influence: -5, industry: -8 },
+                                description: "Traditional fiscal conservatism"
+                            },
+                            { 
+                                text: "Seek foreign investment and loans", 
+                                type: "diplomatic",
+                                effects: { treasury: 12, influence: -8, stability: -5, industry: 5 },
+                                description: "External financing with conditions"
+                            },
+                            { 
+                                text: "Implement radical economic reforms", 
+                                type: "progressive",
+                                effects: { industry: 15, stability: -10, technology: 8, treasury: -10 },
+                                description: "Structural changes for long-term growth"
+                            }
+                        ]
+                    },
+                    {
+                        title: "Military Modernization Proposal",
+                        text: "Your military commanders request significant funding for modernization. New weapons, training, and doctrine could strengthen your defense but drain resources from other priorities.",
+                        options: [
+                            { 
+                                text: "Full military modernization program", 
+                                type: "military",
+                                effects: { military: 25, treasury: -20, technology: 10, influence: 8 },
+                                description: "Comprehensive military upgrade"
+                            },
+                            { 
+                                text: "Focus on defensive capabilities only", 
+                                type: "conservative",
+                                effects: { military: 15, treasury: -10, stability: 10, influence: -3 },
+                                description: "Defensive-minded military policy"
+                            },
+                            { 
+                                text: "Emphasize technological warfare", 
+                                type: "progressive",
+                                effects: { military: 12, technology: 15, treasury: -15, industry: 5 },
+                                description: "High-tech military development"
+                            },
+                            { 
+                                text: "Maintain current military capacity", 
+                                type: "neutral",
+                                effects: { treasury: 8, stability: 5, military: -5, influence: -3 },
+                                description: "Status quo military policy"
+                            }
+                        ]
+                    }
+                ];
+                
+                const event = genericEvents[Math.floor(Math.random() * genericEvents.length)];
+                this.showDecision(event);
+            }
+            
+            showDecision(decision) {
+                this.currentDecision = decision;
+                
+                document.getElementById('decisionTitle').textContent = decision.title;
+                document.getElementById('decisionText').textContent = decision.text;
+                
+                const optionsContainer = document.getElementById('decisionOptions');
+                optionsContainer.innerHTML = '';
+                
+                decision.options.forEach(option => {
+                    const btn = document.createElement('button');
+                    btn.className = `option-btn ${option.type || 'neutral'}`;
+                    btn.innerHTML = `
+                        <div>${option.text}</div>
+                        <div class="option-effects">${option.description || ''}</div>
+                    `;
+                    btn.addEventListener('click', () => this.makeDecision(option));
+                    optionsContainer.appendChild(btn);
+                });
+                
+                document.getElementById('decisionModal').style.display = 'flex';
+            }
+            
+            makeDecision(option) {
+                // Apply effects
+                Object.entries(option.effects).forEach(([stat, value]) => {
+                    if (stat !== 'ideology' && this.gameState.hasOwnProperty(stat)) {
+                        this.gameState[stat] = Math.max(0, Math.min(100, this.gameState[stat] + value));
+                    }
+                });
+                
+                // Handle special actions
+                if (option.special && option.target) {
+                    this.handleSpecialAction(option.special, option.target);
+                }
+                
+                document.getElementById('decisionModal').style.display = 'none';
+                this.updateDisplay();
+                this.addLogEntry(`⚡ Decision: ${option.text.substring(0, 50)}...`);
+                
+                this.checkGameOver();
+            }
+            
+            handleSpecialAction(action, target) {
+                switch(action) {
+                    case 'declare_war':
+                    case 'limited_war':
+                    case 'economic_war':
+                    case 'coalition_war':
+                        this.relations[this.playerCountry][target] = 'enemy';
+                        this.relations[target][this.playerCountry] = 'enemy';
+                        this.atWar.push([this.playerCountry, target]);
+                        this.addLogEntry(`⚔️ War declared against ${target}!`, 'war');
+                        break;
+                    case 'alliance':
+                        this.relations[this.playerCountry][target] = 'ally';
+                        this.relations[target][this.playerCountry] = 'ally';
+                        this.addLogEntry(`🤝 Alliance formed with ${target}!`, 'diplomacy');
+                        break;
+                    case 'trade_deal':
+                        this.addLogEntry(`💼 Trade agreement signed with ${target}!`, 'diplomacy');
+                        break;
+                    case 'federation':
+                        if (!this.federations[this.playerCountry]) {
+                            this.federations[this.playerCountry] = [];
+                        }
+                        this.federations[this.playerCountry].push(target);
+                        this.relations[this.playerCountry][target] = 'federation';
+                        this.relations[target][this.playerCountry] = 'federation';
+                        this.addLogEntry(`🏛️ Federation formed with ${target}!`, 'diplomacy');
+                        break;
+                }
+                
+                this.updateRelationsDisplay();
+                this.updateMapColors();
+                this.updateIndicators();
+            }
+            
+            updateIndicators() {
+                // Update war indicator
+                const warCount = this.atWar.filter(war => war.includes(this.playerCountry)).length;
+                const warIndicator = document.getElementById('warIndicator');
+                if (warCount > 0) {
+                    warIndicator.style.display = 'block';
+                    document.getElementById('warCount').textContent = warCount;
+                } else {
+                    warIndicator.style.display = 'none';
+                }
+                
+                // Update federation indicator
+                const federationCount = this.federations[this.playerCountry]?.length || 0;
+                const federationIndicator = document.getElementById('federationIndicator');
+                if (federationCount > 0) {
+                    federationIndicator.style.display = 'block';
+                    document.getElementById('federationCount').textContent = federationCount;
+                } else {
+                    federationIndicator.style.display = 'none';
+                }
+            }
+            
+            initializeWorldState() {
+                const countries = Object.keys(this.countryStats[this.selectedEra] || {});
+                countries.forEach(country => {
+                    this.relations[country] = {};
+                    countries.forEach(otherCountry => {
+                        if (country !== otherCountry) {
+                            this.relations[country][otherCountry] = this.calculateInitialRelation(country, otherCountry);
+                        }
+                    });
+                });
+            }
+            
+            calculateInitialRelation(country1, country2) {
+                const stats1 = this.countryStats[this.selectedEra][country1];
+                const stats2 = this.countryStats[this.selectedEra][country2];
+                
+                if (!stats1 || !stats2) return 'neutral';
+                
+                const ideology1 = stats1.ideology;
+                const ideology2 = stats2.ideology;
+                
+                if (this.selectedEra === 'ww2') {
+                    const axis = ['Fascism', 'Militaristic Fascism', 'Fascist Puppet'];
+                    const allies = ['Federal Democracy', 'Parliamentary Democracy', 'Colonial Administration'];
+                    const comintern = ['Marxist-Leninist'];
+                    
+                    if ((axis.includes(ideology1) && allies.includes(ideology2)) ||
+                        (allies.includes(ideology1) && axis.includes(ideology2)) ||
+                        (axis.includes(ideology1) && comintern.includes(ideology2))) {
+                        return 'enemy';
+                    }
+                    
+                    if ((axis.includes(ideology1) && axis.includes(ideology2)) ||
+                        (allies.includes(ideology1) && allies.includes(ideology2)) ||
+                        (comintern.includes(ideology1) && comintern.includes(ideology2))) {
+                        return Math.random() > 0.3 ? 'ally' : 'neutral';
+                    }
+                }
+                
+                return 'neutral';
+            }
+            
+            simulateWorldEvents() {
+                if (Math.random() > 0.7) {
+                    const countries = Object.keys(this.countryStats[this.selectedEra] || {});
+                    const country1 = countries[Math.floor(Math.random() * countries.length)];
+                    const country2 = countries[Math.floor(Math.random() * countries.length)];
+                    
+                    if (country1 !== country2 && country1 !== this.playerCountry && country2 !== this.playerCountry) {
+                        const events = [
+                            `🏭 ${country1} announces major industrial expansion`,
+                            `⚔️ Border tensions escalate between ${country1} and ${country2}`,
+                            `💼 ${country1} signs trade agreements with neighboring nations`,
+                            `🏛️ Government reforms implemented in ${country1}`,
+                            `🌪️ Natural disaster strikes ${country1}`,
+                            `🎭 Cultural renaissance begins in ${country1}`,
+                            `🔬 ${country1} achieves major technological breakthrough`,
+                            `💰 Economic boom transforms ${country1}'s prospects`
+                        ];
+                        
+                        const randomEvent = events[Math.floor(Math.random() * events.length)];
+                        this.addLogEntry(randomEvent, 'diplomacy');
+                    }
+                }
+                
+                // Simulate conflicts
+                if (Math.random() > 0.85) {
+                    this.simulateWorldConflict();
+                }
+            }
+            
+            simulateWorldConflict() {
+                const countries = Object.keys(this.countryStats[this.selectedEra] || {});
+                const country1 = countries[Math.floor(Math.random() * countries.length)];
+                const country2 = countries[Math.floor(Math.random() * countries.length)];
+                
+                if (country1 !== country2 && 
+                    country1 !== this.playerCountry && 
+                    country2 !== this.playerCountry &&
+                    this.relations[country1]?.[country2] === 'enemy') {
+                    
+                    if (!this.atWar.find(war => war.includes(country1) && war.includes(country2))) {
+                        this.atWar.push([country1, country2]);
+                        this.addLogEntry(`⚔️ War erupts: ${country1} vs ${country2}`, 'war');
+                        this.updateMapColors();
+                    }
+                }
+            }
+            
+            updateRelations() {
+                // Gradually evolve relations over time
+                Object.keys(this.relations).forEach(country => {
+                    Object.keys(this.relations[country]).forEach(otherCountry => {
+                        if (Math.random() > 0.97) { // 3% chance per turn
+                            const currentRelation = this.relations[country][otherCountry];
+                            const possibleRelations = ['enemy', 'neutral', 'ally'];
+                            const currentIndex = possibleRelations.indexOf(currentRelation);
+                            
+                            if (Math.random() > 0.5 && currentIndex > 0) {
+                                this.relations[country][otherCountry] = possibleRelations[currentIndex - 1];
+                            } else if (currentIndex < possibleRelations.length - 1) {
+                                this.relations[country][otherCountry] = possibleRelations[currentIndex + 1];
+                            }
+                        }
+                    });
+                });
+                
+                this.updateRelationsDisplay();
+            }
+            
+            updateRelationsDisplay() {
+                if (!this.playerCountry) return;
+                
+                const relationsList = document.getElementById('relationsList');
+                relationsList.innerHTML = '';
+                
+                const playerRelations = this.relations[this.playerCountry] || {};
+                const sortedRelations = Object.entries(playerRelations)
+                    .sort(([,a], [,b]) => {
+                        const order = { federation: 0, ally: 1, neutral: 2, enemy: 3, puppet: 4 };
+                        return order[a] - order[b];
+                    })
+                    .slice(0, 10);
+                
+                sortedRelations.forEach(([country, status]) => {
+                    const item = document.createElement('div');
+                    item.className = 'relation-item';
+                    item.innerHTML = `
+                        <span>${country}</span>
+                        <span class="relation-status ${status}">${status.toUpperCase()}</span>
+                    `;
+                    relationsList.appendChild(item);
+                });
+            }
+            
+            updateMapColors() {
+                document.querySelectorAll('.country').forEach(country => {
+                    const name = country.dataset.name;
+                    
+                    // Remove existing classes
+                    country.classList.remove('at-war', 'ally', 'puppet');
+                    
+                    if (name === this.playerCountry) {
+                        country.classList.add('player');
+                    } else {
+                        const relation = this.relations[this.playerCountry]?.[name];
+                        if (relation === 'ally' || relation === 'federation') {
+                            country.classList.add('ally');
+                        } else if (relation === 'puppet') {
+                            country.classList.add('puppet');
+                        }
+                    }
+                    
+                    // Mark countries at war
+                    if (this.atWar.some(war => war.includes(name))) {
+                        country.classList.add('at-war');
+                    }
+                });
+            }
+            
+            checkGameOver() {
+                const { treasury, military, stability, influence, industry, technology } = this.gameState;
+                
+                // Failure conditions
+                if (treasury <= 5 && military <= 15) {
+                    this.gameOver("💰⚔️ Economic collapse and military defeat! Your government has fallen to bankruptcy and invasion!");
+                    return;
+                }
+                
+                if (stability <= 5) {
+                    this.gameOver("🔥 Total state collapse! Revolution has torn your nation apart!");
+                    return;
+                }
+                
+                if (military <= 5 && this.atWar.filter(war => war.includes(this.playerCountry)).length > 0) {
+                    this.gameOver("💥 Military defeat! Your armies have been destroyed and your nation occupied!");
+                    return;
+                }
+                
+                // Long game victory
+                if (this.turn >= 100) {
+                    let score = treasury + military + stability + influence + industry + technology;
+                    this.gameOver(`🎉 Century of Leadership! You guided ${this.playerCountry} for 100 turns with a final score of ${score}/600. Your legacy is secured!`);
+                    return;
+                }
+                
+                // Victory conditions
+                if (treasury >= 90 && military >= 90 && influence >= 90) {
+                    this.gameOver(`👑 Global Hegemony Achieved! ${this.playerCountry} dominates the world through economic, military, and diplomatic supremacy!`);
+                    return;
+                }
+                
+                if (this.federations[this.playerCountry]?.length >= 5) {
+                    this.gameOver(`🏛️ Federal Empire Victory! You've united multiple nations under ${this.playerCountry}'s leadership!`);
+                    return;
+                }
+                
+                if (technology >= 95 && industry >= 90) {
+                    this.gameOver(`🚀 Technological Singularity! ${this.playerCountry} has achieved such technological advancement that you lead the world into a new age!`);
+                    return;
+                }
+            }
+            
+            gameOver(message) {
+                setTimeout(() => {
+                    alert(message);
+                    if (confirm("🎮 Would you like to start a new game?")) {
+                        location.reload();
+                    }
+                }, 500);
+            }
+            
+            updateDisplay() {
+                Object.entries(this.gameState).forEach(([stat, value]) => {
+                    const element = document.getElementById(stat);
+                    if (element && typeof value === 'number') {
+                        element.textContent = value;
+                        
+                        // Color coding based on value
+                        element.style.color = this.getStatColor(value);
+                    }
+                });
+                
+                document.getElementById('ideologyName').textContent = this.gameState.ideology;
+            }
+            
+            getStatColor(value) {
+                if (value >= 80) return '#2ecc71';
+                else if (value >= 60) return '#f39c12';
+                else if (value >= 40) return '#e67e22';
+                else if (value >= 20) return '#e74c3c';
+                else return '#8b0000';
+            }
+            
+            addLogEntry(message, type = 'general') {
+                this.gameLog.push(`Turn ${this.turn}: ${message}`);
+                const logContainer = document.querySelector('.game-log');
+                const entry = document.createElement('div');
+                entry.className = `log-entry ${type}`;
+                entry.textContent = `Turn ${this.turn}: ${message}`;
+                logContainer.appendChild(entry);
+                logContainer.scrollTop = logContainer.scrollHeight;
+                
+                // Keep only last 50 entries
+                if (logContainer.children.length > 50) {
+                    logContainer.removeChild(logContainer.firstChild);
+                }
+            }
+            
+            getEraDisplayName() {
+                const names = {
+                    colonial: "Colonial Era (1700 CE)",
+                    ww2: "World War 2 (1939-1945)",
+                    modern: "Modern Day (2024)"
+                };
+                return names[this.selectedEra];
+            }
+            
+            setupMapInteractions() {
+                const tooltip = document.getElementById('tooltip');
+                let isDragging = false;
+                let lastX, lastY;
+                
+                document.querySelectorAll('.country').forEach(country => {
+                    const countryName = country.dataset.name;
+                    const ideology = country.dataset.ideology;
+                    
+                    country.addEventListener('mouseenter', (e) => {
+                        if (!isDragging) {
+                            const stats = this.countryStats[this.selectedEra]?.[countryName] || 
+                                         { treasury: 50, military: 50, stability: 50, influence: 50, industry: 50, technology: 50 };
+                            const relation = this.playerCountry ? (this.relations[this.playerCountry]?.[countryName] || 'neutral') : 'unknown';
+                            
+                            tooltip.innerHTML = `
+                                <div class="tooltip-title">${countryName}</div>
+                                <div>🏛️ ${ideology}</div>
+                                <div>🤝 Relation: ${relation}</div>
+                                <div>💰 ${stats.treasury} | 🛡️ ${stats.military}</div>
+                                <div>👥 ${stats.stability} | 🌐 ${stats.influence}</div>
+                                <div>🏭 ${stats.industry} | 🧬 ${stats.technology}</div>
+                            `;
+                            tooltip.style.display = 'block';
+                        }
+                    });
+                    
+                    country.addEventListener('mousemove', (e) => {
+                        if (!isDragging) {
+                            tooltip.style.left = e.pageX + 15 + 'px';
+                            tooltip.style.top = e.pageY - 10 + 'px';
+                        }
+                    });
+                    
+                    country.addEventListener('mouseleave', () => {
+                        tooltip.style.display = 'none';
+                    });
+                });
+                
+                // Map dragging functionality
+                const worldMap = document.getElementById('worldMap');
+                worldMap.addEventListener('mousedown', (e) => {
+                    if (e.target === worldMap) {
+                        isDragging = true;
+                        lastX = e.clientX;
+                        lastY = e.clientY;
+                        worldMap.style.cursor = 'grabbing';
+                    }
+                });
+                
+                document.addEventListener('mousemove', (e) => {
+                    if (isDragging) {
+                        const deltaX = e.clientX - lastX;
+                        const deltaY = e.clientY - lastY;
+                        this.panX += deltaX / this.zoomLevel;
+                        this.panY += deltaY / this.zoomLevel;
+                        this.updateMapTransform();
+                        lastX = e.clientX;
+                        lastY = e.clientY;
+                    }
+                });
+                
+                document.addEventListener('mouseup', () => {
+                    isDragging = false;
+                    worldMap.style.cursor = 'grab';
+                });
+                
+                // Mouse wheel zoom
+                worldMap.addEventListener('wheel', (e) => {
+                    e.preventDefault();
+                    const zoomFactor = e.deltaY > 0 ? 0.9 : 1.1;
+                    this.zoomLevel = Math.max(0.3, Math.min(5, this.zoomLevel * zoomFactor));
+                    this.updateMapTransform();
+                });
+            }
+            
+            setupZoomControls() {
+                document.getElementById('zoomIn').addEventListener('click', () => {
+                    this.zoomLevel = Math.min(5, this.zoomLevel * 1.2);
+                    this.updateMapTransform();
+                });
+                
+                document.getElementById('zoomOut').addEventListener('click', () => {
+                    this.zoomLevel = Math.max(0.3, this.zoomLevel * 0.8);
+                    this.updateMapTransform();
+                });
+                
+                document.getElementById('resetZoom').addEventListener('click', () => {
+                    this.zoomLevel = 1;
+                    this.panX = 0;
+                    this.panY = 0;
+                    this.updateMapTransform();
+                });
+            }
+            
+            updateMapTransform() {
+                const worldMap = document.getElementById('worldMap');
+                worldMap.style.transform = `scale(${this.zoomLevel}) translate(${this.panX}px, ${this.panY}px)`;
+            }
+            
+            saveGame() {
+                const saveData = {
+                    selectedEra: this.selectedEra,
+                    selectedCountry: this.selectedCountry,
+                    playerCountry: this.playerCountry,
+                    turn: this.turn,
+                    gameState: this.gameState,
+                    gameLog: this.gameLog,
+                    relations: this.relations,
+                    worldState: this.worldState,
+                    atWar: this.atWar,
+                    puppets: this.puppets,
+                    federations: this.federations,
+                    timestamp: new Date().toISOString()
+                };
+                
+                const gameData = JSON.stringify(saveData, null, 2);
+                const blob = new Blob([gameData], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `global-strategy-${this.selectedEra}-${this.playerCountry}-turn${this.turn}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+                
+                this.addLogEntry("💾 Game saved successfully!");
+            }
+            
+            loadGame() {
+                const input = document.createElement('input');
+                input.type = 'file';
+                input.accept = '.json';
+                input.addEventListener('change', (e) => {
+                    const file = e.target.files[0];
+                    if (file) {
+                        const reader = new FileReader();
+                        reader.onload = (e) => {
+                            try {
+                                const saveData = JSON.parse(e.target.result);
+                                
+                                // Restore all game state
+                                Object.assign(this, saveData);
+                                
+                                // Hide start screen and show game
+                                document.getElementById('startScreen').style.display = 'none';
+                                document.getElementById('gameContainer').style.display = 'flex';
+                                
+                                // Show correct map
+                                document.querySelectorAll('#worldMap > g').forEach(map => {
+                                    map.style.display = 'none';
+                                });
+                                document.getElementById(`${this.selectedEra}Map`).style.display = 'block';
+                                
+                                // Update UI
+                                document.getElementById('currentEra').textContent = this.getEraDisplayName();
+                                document.getElementById('turnCounter').textContent = this.turn;
+                                document.getElementById('countryName').textContent = this.playerCountry;
+                                document.getElementById('countryDescription').textContent = `Leading ${this.playerCountry} in ${this.getEraDisplayName()}`;
+                                document.getElementById('ideologyName').textContent = this.gameState.ideology;
+                                document.getElementById('nextTurn').style.display = 'block';
+                                
+                                // Restore map highlighting
+                                document.querySelectorAll('.country').forEach(country => {
+                                    country.classList.remove('player');
+                                    if (country.dataset.name === this.playerCountry) {
+                                        country.classList.add('player');
+                                    }
+                                });
+                                
+                                // Restore game log
+                                const logContainer = document.querySelector('.game-log');
+                                logContainer.innerHTML = '';
+                                this.gameLog.slice(-30).forEach(entry => {
+                                    const entryDiv = document.createElement('div');
+                                    entryDiv.className = 'log-entry';
+                                    entryDiv.textContent = entry;
+                                    logContainer.appendChild(entryDiv);
+                                });
+                                logContainer.scrollTop = logContainer.scrollHeight;
+                                
+                                // Restore era actions
+                                this.setupEraActions();
+                                
+                                // Update displays
+                                this.updateDisplay();
+                                this.updateRelationsDisplay();
+                                this.updateMapColors();
+                                this.updateIndicators();
+                                
+                                this.addLogEntry("📁 Game loaded successfully!");
+                            } catch (error) {
+                                alert("❌ Failed to load game file. Please check the file format.");
+                                console.error("Load game error:", error);
+                            }
+                        };
+                        reader.readAsText(file);
+                    }
+                });
+                input.click();
+            }
+        }
+        
+        // Initialize the game when DOM is ready
+        document.addEventListener('DOMContentLoaded', () => {
+            window.game = new GlobalStrategyReborn();
+        });
+    </script>
+</body>
+</html>                        "Thailand": { treasury: 30, military: 40, stability: 55, influence: 20, industry: 25, technology: 30, ideology: "Military Dictatorship" },
+                        "Iraq": { treasury: 35, military: 35, stability: 30, influence: 20, industry: 30, technology: 25, ideology: "Military Coup" },
+                        
+                        // Axis Puppets
+                        "Vichy France": { treasury: 25, military: 30, stability: 25, influence: 15, industry: 35, technology: 50, ideology: "Fascist Puppet" },
+                        "Manchukuo": { treasury: 35, military: 45, stability: 20, influence: 10, industry: 40, technology: 35, ideology: "Fascist Puppet" },
+                        "Croatian Ustase": { treasury: 20, military: 35, stability: 20, influence: 15, industry: 25, technology: 30, ideology: "Fascist Puppet" },
+                        "Slovak Republic": { treasury: 25, military: 30, stability: 30, influence: 15, industry: 30, technology: 35, ideology: "Fascist Puppet" },
+                        
+                        // Communist Powers
+                        "Mongolia": { treasury: 20, military: 35, stability: 60, influence: 15, industry: 20, technology: 25, ideology: "Marxist-Leninist" },
+                        "Tannu Tuva": { treasury: 15, military: 25, stability: 50, influence: 10, industry: 15, technology: 20, ideology: "Marxist-Leninist" },
+                        
+                        // Neutral Countries
+                        "Switzerland": { treasury: 80, military: 25, stability: 95, influence: 35, industry: 70, technology: 75, ideology: "Federal Democracy" },
+                        "Sweden": { treasury: 60, military: 30, stability: 90, influence: 40, industry: 65, technology: 70, ideology: "Constitutional Monarchy" },
+                        "Spain": { treasury: 35, military: 45, stability: 45, influence: 30, industry: 35, technology: 40, ideology: "Fascist Dictatorship" },
+                        "Portugal": { treasury: 40, military: 25, stability: 60, influence: 20, industry: 30, technology: 35, ideology: "Fascist Dictatorship" },
+                        "Turkey": { treasury: 40, military: 55, stability: 55, influence: 35, industry: 35, technology: 40, ideology: "Single-Party State" },
+                        "Iran": { treasury: 45, military: 40, stability: 60, influence: 25, industry: 30, technology: 30, ideology: "Constitutional Monarchy" },
+                        "Afghanistan": { treasury: 25, military: 35, stability: 50, influence: 15, industry: 15, technology: 20, ideology: "Constitutional Monarchy" },
+                        "Saudi Arabia": { treasury: 60, military: 30, stability: 70, influence: 40, industry: 35, technology: 25, ideology: "Absolute Monarchy" },
+                        "Argentina": { treasury: 50, military: 35, stability: 60, influence: 30, industry: 45, technology: 40, ideology: "Military Junta" },
+                        "Chile": { treasury: 45, military: 30, stability: 70, influence: 25, industry: 40, technology: 45, ideology: "Parliamentary Republic" },
+                        "Colombia": { treasury: 35, military: 25, stability: 55, influence: 20, industry: 30, technology: 35, ideology: "Conservative Republic" },
+                        "Venezuela": { treasury: 40, military: 20, stability: 60, influence: 25, industry: 35, technology: 30, ideology: "Democratic Republic" },
+                        "Peru": { treasury: 30, military: 30, stability: 50, influence: 20, industry: 25, technology: 25, ideology: "Military Dictatorship" },
+                        "Bolivia": { treasury: 20, military: 25, stability: 45, influence: 15, industry: 20, technology: 20, ideology: "Military Junta" },
+                        "Paraguay": { treasury: 15, military: 20, stability: 40, influence: 10, industry: 15, technology: 15, ideology: "Military Dictatorship" },
+                        "Uruguay": { treasury: 35, military: 15, stability: 75, influence: 20, industry: 30, technology: 35, ideology: "Democratic Republic" },
+                        "Ecuador": { treasury: 25, military: 20, stability: 50, influence: 15, industry: 20, technology: 25, ideology: "Democratic Republic" }
+                    },
+                    
+                    modern: {
+                        // Superpowers
+                        "United States": { treasury: 90, military: 95, stability: 75, influence: 95, industry: 85, technology: 95, ideology: "Federal Democracy" },
+                        "China": { treasury: 85, military: 90, stability: 70, influence: 85, industry: 95, technology: 85, ideology: "One-Party State" },
+                        "Russia": { treasury: 60, military: 85, stability: 55, influence: 70, industry: 65, technology: 75, ideology: "Authoritarian Republic" },
+                        
+                        // Major Powers
+                        "Germany": { treasury: 85, military: 70, stability: 85, influence: 80, industry: 90, technology: 90, ideology: "Federal Republic" },
+                        "United Kingdom": { treasury: 80, military: 75, stability: 80, influence: 80, industry: 75, technology: 85, ideology: "Parliamentary Monarchy" },
+                        "France": { treasury: 80, military: 70, stability: 75, influence: 75, industry: 80, technology: 85, ideology: "Semi-Presidential Republic" },
+                        "Japan": { treasury: 85, military: 60, stability: 90, influence: 70, industry: 90, technology: 95, ideology: "Parliamentary Constitutional Monarchy" },
+                        "India": { treasury: 55, military: 70, stability: 60, influence: 65, industry: 70, technology: 70, ideology: "Federal Parliamentary Republic" },
+                        "Brazil": { treasury: 50, military: 45, stability: 55, influence: 50, industry: 60, technology: 60, ideology: "Federal Republic" },
+                        "Canada": { treasury: 85, military: 50, stability: 90, influence: 65, industry: 80, technology: 85, ideology: "Parliamentary Democracy" },
+                        "Australia": { treasury: 80, military: 55, stability: 90, influence: 60, industry: 75, technology: 85, ideology: "Federal Parliamentary Constitutional Monarchy" },
+                        
+                        // Regional Powers
+                        "South Korea": { treasury: 75, military: 70, stability: 75, influence: 60, industry: 85, technology: 90, ideology: "Presidential Republic" },
+                        "Italy": { treasury: 70, military: 50, stability: 65, influence: 65, industry: 75, technology: 80, ideology: "Parliamentary Republic" },
+                        "Spain": { treasury: 70, military: 45, stability: 75, influence: 60, industry: 70, technology: 75, ideology: "Parliamentary Monarchy" },
+                        "Mexico": { treasury: 45, military: 35, stability: 50, influence: 40, industry: 55, technology: 55, ideology: "Federal Republic" },
+                        "Saudi Arabia": { treasury: 80, military: 60, stability: 65, influence: 60, industry: 50, technology: 55, ideology: "Absolute Monarchy" },
+                        "Iran": { treasury: 40, military: 70, stability: 40, influence: 45, industry: 45, technology: 50, ideology: "Islamic Republic" },
+                        "Turkey": { treasury: 50, military: 65, stability: 50, influence: 55, industry: 60, technology: 60, ideology: "Presidential Republic" },
+                        "Israel": { treasury: 75, military: 85, stability: 65, influence: 60, industry: 80, technology: 90, ideology: "Parliamentary Democracy" },
+                        "Egypt": { treasury: 35, military: 60, stability: 35, influence: 45, industry: 40, technology: 40, ideology: "Presidential Republic" },
+                        "South Africa": { treasury: 55, military: 40, stability: 55, influence: 45, industry: 55, technology: 60, ideology: "Parliamentary Republic" },
+                        "Nigeria": { treasury: 35, military: 40, stability: 35, influence: 40, industry: 35, technology: 35, ideology: "Federal Presidential Republic" },
+                        "Argentina": { treasury: 45, military: 35, stability: 50, influence: 35, industry: 50, technology: 55, ideology: "Federal Republic" },
+                        "Pakistan": { treasury: 30, military: 60, stability: 30, influence: 35, industry: 35, technology: 40, ideology: "Parliamentary Republic" },
+                        "Indonesia": { treasury: 50, military: 45, stability: 55, influence: 50, industry: 55, technology: 50, ideology: "Presidential Republic" },
+                        "Thailand": { treasury: 55, military: 40, stability: 60, influence: 45, industry: 60, technology: 60, ideology: "Constitutional Monarchy" },
+                        
+                        // Authoritarian States
+                        "North Korea": { treasury: 15, military: 70, stability: 60, influence: 15, industry: 30, technology: 40, ideology: "Juche Totalitarianism" },
+                        "Venezuela": { treasury: 10, military: 30, stability: 15, influence: 20, industry: 25, technology: 30, ideology: "Socialist Republic" },
+                        "Belarus": { treasury: 35, military: 45, stability: 45, influence: 25, industry: 40, technology: 45, ideology: "Presidential Republic" },
+                        "Myanmar": { treasury: 25, military: 50, stability: 20, influence: 20, industry: 30, technology: 30, ideology: "Military Junta" },
+                        "Syria": { treasury: 15, military: 40, stability: 20, influence: 15, industry: 20, technology: 25, ideology: "Presidential Republic" },
+                        
+                        // Failed States
+                        "Afghanistan": { treasury: 5, military: 25, stability: 10, influence: 10, industry: 10, technology: 15, ideology: "Islamic Emirate" },
+                        "Yemen": { treasury: 10, military: 30, stability: 15, influence: 15, industry: 15, technology: 20, ideology: "Failed State" },
+                        "Libya": { treasury: 20, military: 35, stability: 25, influence: 20, industry: 30, technology: 30, ideology: "Failed State" },
+                        "Somalia": { treasury: 5, military: 20, stability: 10, influence: 10, industry: 10, technology: 15, ideology: "Failed State" },
+                        "Sudan": { treasury: 15, military: 35, stability: 20, influence: 15, industry: 20, technology: 20, ideology: "Military Government" },
+                        "South Sudan": { treasury: 10, military: 25, stability: 15, influence: 10, industry: 10, technology: 15, ideology: "Presidential Republic" },
+                        
+                        // Smaller Democratic States
+                        "Netherlands": { treasury: 85, military: 45, stability: 90, influence: 70, industry: 80, technology: 90, ideology: "Parliamentary Monarchy" },
+                        "Belgium": { treasury: 80, military: 40, stability: 85, influence: 65, industry: 75, technology: 85, ideology: "Federal Monarchy" },
+                        "Switzerland": { treasury: 95, military: 30, stability: 95, influence: 70, industry: 85, technology: 90, ideology: "Federal Directorial Republic" },
+                        "Austria": { treasury: 80, military: 40, stability: 85, influence: 60, industry: 80, technology: 85, ideology: "Federal Republic" },
+                        "Sweden": { treasury: 85, military: 45, stability: 90, influence: 65, industry: 80, technology: 90, ideology: "Parliamentary Monarchy" },
+                        "Norway": { treasury: 90, military: 40, stability: 95, influence: 60, industry: 70, technology: 85, ideology: "Parliamentary Monarchy" },
+                        "Denmark": { treasury: 85, military: 35, stability: 90, influence: 55, industry: 75, technology: 85, ideology: "Parliamentary Monarchy" },
+                        "Finland": { treasury: 80, military: 50, stability: 90, influence: 55, industry: 75, technology: 90, ideology: "Parliamentary Republic" },
+                        "Iceland": { treasury: 75, military: 15, stability: 95, influence: 30, industry: 60, technology: 85, ideology: "Parliamentary Republic" },
+                        "Portugal": { treasury: 70, military: 35, stability: 80, influence: 50, industry: 65, technology: 75, ideology: "Semi-Presidential Republic" },
+                        "Greece": { treasury: 55, military: 45, stability: 65, influence: 50, industry: 55, technology: 70, ideology: "Parliamentary Republic" },
+                        "Poland": { treasury: 60, military: 55, stability: 70, influence: 55, industry: 70, technology: 75, ideology: "Parliamentary Republic" },
+                        "Czech Republic": { treasury: 65, military: 40, stability: 80, influence: 55, industry: 75, technology: 80, ideology: "Parliamentary Republic" },
+                        "Slovakia": { treasury: 60, military: 35, stability: 75, influence: 50, industry: 70, technology: 75, ideology: "Parliamentary Republic" },
+                        "Slovenia": { treasury: 65, military: 30, stability: 85, influence: 45, industry: 70, technology: 80, ideology: "Parliamentary Republic" },
+                        "Croatia": { treasury: 55, military: 35, stability: 70, influence: 45, industry: 60, technology: 70, ideology: "Parliamentary Republic" },
+                        "Serbia": { treasury: 40, military: 40, stability: 60, influence: 40, industry: 45, technology: 60, ideology: "Parliamentary Republic" },
+                        "Montenegro": { treasury: 35, military: 25, stability: 70, influence: 30, industry: 35, technology: 55, ideology: "Parliamentary Republic" },
+                        "North Macedonia": { treasury: 35, military: 25, stability: 65, influence: 30, industry: 40, technology: 55, ideology: "Parliamentary Republic" },
+                        "Albania": { treasury: 30, military: 25, stability: 60, influence: 25, industry: 35, technology: 50, ideology: "Parliamentary Republic" },
+                        "Bosnia and Herzegovina": { treasury: 30, military: 30, stability: 55, influence: 25, industry: 35, technology: 50, ideology: "Federal Republic" },
+                        "Bulgaria": { treasury: 45, military: 35, stability: 65, influence: 40, industry: 50, technology: 65, ideology: "Parliamentary Republic" },
+                        "Romania": { treasury: 50, military: 45, stability: 65, influence: 45, industry: 55, technology: 65, ideology: "Semi-Presidential Republic" },
+                        "Hungary": { treasury: 60, military: 40, stability: 70, influence: 50, industry: 70, technology: 75, ideology: "Hybrid Regime" },
+                        "Lithuania": { treasury: 65, military: 30, stability: 80, influence: 45, industry: 65, technology: 80, ideology: "Parliamentary Republic" },
+                        "Latvia": { treasury: 60, military: 25, stability: 80, influence: 40, industry: 60, technology: 75, ideology: "Parliamentary Republic" },
+                        "Estonia": { treasury: 70, military: 30, stability: 85, influence: 45, industry: 70, technology: 90, ideology: "Parliamentary Republic" }
+                    }
+                };
+            }
+            
+            generateDetailedEvents() {
+                return {
+                    colonial: {
+                        "England": [
+                            {
+                                title: "The East India Company's Bengal Expansion",
+                                text: "The East India Company seeks your permission to expand their operations in Bengal. They promise enormous profits from trade monopolies, but this aggressive expansion could spark conflict with the Mughal Empire and local rulers. French competitors are also eyeing the region.",
+                                options: [
+                                    { 
+                                        text: "Grant full military and commercial support", 
+                                        type: "aggressive",
+                                        effects: { treasury: 30, influence: 20, military: -10, stability: -15 },
+                                        description: "Massive profits but risk of major war"
+                                    },
+                                    { 
+                                        text: "Limited expansion with diplomatic safeguards", 
+                                        type: "diplomatic",
+                                        effects: { treasury: 15, influence: 10, stability: 5, technology: 5 },
+                                        description: "Balanced approach with moderate gains"
+                                    },
+                                    { 
+                                        text: "Focus on existing profitable territories", 
+                                        type: "conservative",
+                                        effects: { stability: 12, treasury: 8, military: 5, influence: -5 },
+                                        description: "Safe consolidation of current holdings"
+                                    },
+                                    { 
+                                        text: "Negotiate joint ventures with other powers", 
+                                        type: "economic",
+                                        effects: { treasury: 20, technology: 8, influence: 8, military: -5 },
+                                        description: "Cooperative approach reducing risks"
+                                    }
+                                ]
+                            },
+                            {
+                                title: "The Jacobite Rising of 1715",
+                                text: "Scottish Jacobites are rallying to restore the Stuart monarchy, claiming divine right and Catholic legitimacy. They have support from France and Highland clans. Your response will determine whether Great Britain remains united or fractures into civil war.",
+                                options: [
+                                    { 
+                                        text: "Deploy overwhelming military force to crush rebellion", 
+                                        type: "military",
+                                        effects: { military: -20, stability: -25, influence: 15, treasury: -10 },
+                                        description: "Quick resolution but harsh aftermath"
+                                    },
+                                    { 
+                                        text: "Offer pardons and economic concessions to clans", 
+                                        type: "diplomatic",
+                                        effects: { stability: 20, treasury: -15, influence: -5, technology: 5 },
+                                        description: "Peaceful resolution through compromise"
+                                    },
+                                    { 
+                                        text: "Negotiate autonomy agreements with clan leaders", 
+                                        type: "progressive",
+                                        effects: { stability: 15, influence: 8, treasury: -8, military: -5 },
+                                        description: "Federal solution preserving unity"
+                                    },
+                                    { 
+                                        text: "Use intelligence networks to divide the rebellion", 
+                                        type: "espionage",
+                                        effects: { stability: 10, influence: 12, treasury: -5, technology: 8 },
+                                        description: "Covert operations to undermine unity"
+                                    }
+                                ]
+                            },
+                            {
+                                title: "Naval Innovation and the Royal Navy",
+                                text: "Your shipwrights propose revolutionary improvements to warship design, including copper sheathing, improved cannon placement, and new navigation instruments. This massive investment could secure British naval supremacy for decades, but requires enormous resources.",
+                                options: [
+                                    { 
+                                        text: "Massive naval modernization program", 
+                                        type: "military",
+                                        effects: { military: 25, treasury: -25, influence: 20, technology: 15 },
+                                        description: "Dominant navy but enormous cost"
+                                    },
+                                    { 
+                                        text: "Gradual fleet modernization over time", 
+                                        type: "conservative",
+                                        effects: { military: 15, treasury: -12, stability: 5, technology: 8 },
+                                        description: "Steady improvement without risk"
+                                    },
+                                    { 
+                                        text: "Focus on technological innovation and research", 
+                                        type: "economic",
+                                        effects: { technology: 20, treasury: -15, military: 8, industry: 10 },
+                                        description: "Long-term technological advantage"
+                                    },
+                                    { 
+                                        text: "Maintain current fleet while improving training", 
+                                        type: "neutral",
+                                        effects: { military: 5, treasury: 8, stability: 8, influence: -5 },
+                                        description: "Minimal cost with modest improvements"
+                                    }
+                                ]
+                            }
+                        ],
+                        "France": [
+                            {
+                                title: "The Financial Crisis of the Ancien Régime",
+                                text: "Louis XIV's extravagant spending on Versailles and constant warfare has bankrupted the royal treasury. The nobility refuses to pay taxes, the clergy claims exemption, and the burden falls on the Third Estate. Revolutionary ideas are spreading among intellectuals.",
+                                options: [
+                                    { 
+                                        text: "Implement comprehensive tax reforms on nobility", 
+                                        type: "progressive",
+                                        effects: { treasury: 25, stability: -20, influence: -15, technology: 5 },
+                                        description: "Necessary reforms but aristocratic opposition"
+                                    },
+                                    { 
+                                        text: "Sell government offices and noble titles", 
+                                        type: "economic",
+                                        effects: { treasury: 18, influence: -12, stability: -8, industry: -5 },
+                                        description: "Quick revenue but weakens government"
+                                    },
+                                    { 
+                                        text: "Seek massive loans from foreign banks", 
+                                        type: "neutral",
+                                        effects: { treasury: 20, influence: -15, stability: -10, military: -5 },
+                                        description: "Temporary solution creating debt crisis"
+                                    },
+                                    { 
+                                        text: "Convene Estates-General for new taxation", 
+                                        type: "diplomatic",
+                                        effects: { treasury: 15, stability: -5, influence: 5, technology: 8 },
+                                        description: "Democratic approach with uncertain results"
+                                    }
+                                ]
+                            },
+                            {
+                                title: "Colonial Competition in North America",
+                                text: "English settlers are aggressively expanding into territories claimed by New France. The fur trade is threatened, and Native American allies demand French protection. Military action risks a global war, but inaction could lose the entire continent.",
+                                options: [
+                                    { 
+                                        text: "Build chain of frontier forts to block expansion", 
+                                        type: "military",
+                                        effects: { military: 12, treasury: -15, influence: 8, stability: 5 },
+                                        description: "Defensive strategy requiring commitment"
+                                    },
+                                    { 
+                                        text: "Seek diplomatic boundary agreements", 
+                                        type: "diplomatic",
+                                        effects: { influence: 10, treasury: -5, military: -5, stability: 8 },
+                                        description: "Peaceful resolution through negotiation"
+                                    },
+                                    { 
+                                        text: "Launch preemptive strikes on English settlements", 
+                                        type: "aggressive",
+                                        effects: { military: -12, influence: -15, industry: 15, technology: -5 },
+                                        description: "Aggressive expansion risking major conflict"
+                                    },
+                                    { 
+                                        text: "Strengthen Native American alliances", 
+                                        type: "espionage",
+                                        effects: { influence: 12, treasury: -8, military: 8, stability: -3 },
+                                        description: "Proxy warfare through indigenous allies"
+                                    }
+                                ]
+                            }
+                        ],
+                        "Spain": [
+                            {
+                                title: "The Treasure Fleet Crisis",
+                                text: "Pirates, privateers, and rival nations increasingly threaten your treasure fleets carrying silver from the Americas. The vast wealth that funds your European wars and maintains your empire hangs in the balance. Each attack reduces royal revenues and weakens Spanish power.",
+                                options: [
+                                    { 
+                                        text: "Massive naval escort program for all fleets", 
+                                        type: "military",
+                                        effects: { military: -15, treasury: 25, industry: 20, influence: 10 },
+                                        description: "Secure wealth but drain naval resources"
+                                    },
+                                    { 
+                                        text: "Negotiate safe passage agreements", 
+                                        type: "diplomatic",
+                                        effects: { treasury: -8, influence: -10, industry: 12, stability: 5 },
+                                        description: "Political solution with tribute costs"
+                                    },
+                                    { 
+                                        text: "Develop alternative overland routes", 
+                                        type: "economic",
+                                        effects: { treasury: -15, industry: 15, technology: 10, stability: 5 },
+                                        description: "Infrastructure investment for security"
+                                    },
+                                    { 
+                                        text: "Privateer attacks on rival commerce", 
+                                        type: "aggressive",
+                                        effects: { military: -8, treasury: 15, influence: -12, technology: 5 },
+                                        description: "Retaliation escalating maritime conflict"
+                                    }
+                                ]
+                            }
+                        ],
+                        "Russian Empire": [
+                            {
+                                title: "Peter the Great's Westernization Program",
+                                text: "The Tsar's radical modernization program faces fierce resistance from traditional boyars, Orthodox clergy, and peasants. Western dress, technology, and customs are being forced upon a reluctant population. The military reforms show promise, but social upheaval threatens stability.",
+                                options: [
+                                    { 
+                                        text: "Accelerate modernization with harsh enforcement", 
+                                        type: "aggressive",
+                                        effects: { military: 20, technology: 15, stability: -25, influence: 12 },
+                                        description: "Rapid progress through authoritarian methods"
+                                    },
+                                    { 
+                                        text: "Gradual cultural change with incentives", 
+                                        type: "progressive",
+                                        effects: { military: 12, technology: 8, stability: -8, treasury: -10 },
+                                        description: "Slower transformation reducing resistance"
+                                    },
+                                    { 
+                                        text: "Preserve traditional customs while modernizing military", 
+                                        type: "conservative",
+                                        effects: { military: 15, stability: 15, technology: -5, influence: -8 },
+                                        description: "Limited reforms maintaining stability"
+                                    },
+                                    { 
+                                        text: "Focus on technological and industrial development", 
+                                        type: "economic",
+                                        effects: { technology: 18, industry: 12, treasury: -15, stability: -5 },
+                                        description: "Economic modernization without social upheaval"
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                    // WW2 and Modern events would continue here...
+                };
+            }
+            
+            setupEventListeners() {
+                // Era selection
+                document.querySelectorAll('.era-card').forEach(card => {
+                    card.addEventListener('click', () => {
+                        document.querySelectorAll('.era-card').forEach(c => c.classList.remove('selected'));
+                        card.classList.add('selected');
+                        this.selectedEra = card.dataset.era;
+                        this.showCountrySelection();
+                    });
+                });
+                
+                // Country selection
+                document.getElementById('countryGrid').addEventListener('click', (e) => {
+                    if (e.target.classList.contains('country-card')) {
+                        document.querySelectorAll('.country-card').forEach(c => c.classList.remove('selected'));
+                        e.target.classList.add('selected');
+                        this.selectedCountry = e.target.dataset.country;
+                        document.getElementById('startGame').style.display = 'block';
+                    }
+                });
+                
+                // Start game
+                document.getElementById('startGame').addEventListener('click', () => {
+                    if (this.selectedEra && this.selectedCountry) {
+                        this.startGame();
+                    }
+                });
+                
+                // Era-specific actions will be set up after game starts
+                document.getElementById('nextTurn').addEventListener('click', () => this.nextTurn());
+                
+                // Universal actions
+                document.getElementById('declareWarBtn').addEventListener('click', () => this.showActionTargets('war'));
+                document.getElementById('negotiateBtn').addEventListener('click', () => this.showActionTargets('diplomacy'));
+                document.getElementById('espionageBtn').addEventListener('click', () => this.showActionTargets('espionage'));
+                document.getElementById('economyBtn').addEventListener('click', () => this.showEconomicActions());
+                
+                // Target selection
+                document.getElementById('cancelTargetBtn').addEventListener('click', () => {
+                    document.getElementById('targetSelection').style.display = 'none';
+                    this.currentAction = null;
+                });
+                
+                // Save/Load
+                document.getElementById('saveGame').addEventListener('click', () => this.saveGame());
+                document.getElementById('loadGame').addEventListener('click', () => this.loadGame());
+            }
+            
+            showCountrySelection() {
+                const countrySelection = document.getElementById('countrySelection');
+                const countryGrid = document.getElementById('countryGrid');
+                
+                countrySelection.style.display = 'block';
+                countryGrid.innerHTML = '';
+                
+                const countries = Object.keys(this.countryStats[this.selectedEra]);
+                countries.forEach(country => {
+                    const stats = this.countryStats[this.selectedEra][country];
+                    const card = document.createElement('div');
+                    card.className = 'country-card';
+                    card.dataset.country = country;
+                    card.innerHTML = `
+                        <div class="country-card-name">${country}</div>
+                        <div class="country-card-ideology">${stats.ideology}</div>
+                        <div class="country-card-stats">
+                            💰${stats.treasury} 🛡️${stats.military} 👥${stats.stability}<br>
+                            🌐${stats.influence} 🏭${stats.industry} 🧬${stats.technology}
+                        </div>
+                    `;
+                    countryGrid.appendChild(card);
+                });
+            }
+            
+            startGame() {
+                document.getElementById('startScreen').style.display = 'none';
+                document.getElementById('gameContainer').style.display = 'flex';
+                document.getElementById('currentEra').textContent = this.getEraDisplayName();
+                
+                // Show appropriate map
+                document.querySelectorAll('#worldMap > g').forEach(map => {
+                    map.style.display = 'none';
+                });
+                document.getElementById(`${this.selectedEra}Map`).style.display = 'block';
+                
+                // Set player country
+                this.playerCountry = this.selectedCountry;
+                const stats = this.countryStats[this.selectedEra][this.playerCountry];
+                this.gameState = { ...stats };
+                
+                // Update UI
+                document.getElementById('countryName').textContent = this.playerCountry;
+                document.getElementById('countryDescription').textContent = `Leading ${this.playerCountry}<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Global Strategy: Advanced Nation Simulation</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%);
+            color: white;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .game-container {
+            display: flex;
+            height: 100vh;
+        }
+
+        .sidebar {
+            width: 380px;
+            background: rgba(0, 0, 0, 0.85);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            backdrop-filter: blur(15px);
+            border-right: 2px solid rgba(255, 255, 255, 0.1);
+            overflow-y: auto;
+        }
+
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        .header {
+            background: rgba(0, 0, 0, 0.8);
+            padding: 15px 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .map-container {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+            background: #1a1a2e;
+        }
+
+        #worldMap {
+            width: 100%;
+            height: 100%;
+            cursor: grab;
+            transform-origin: center;
+        }
+
+        #worldMap:active {
+            cursor: grabbing;
+        }
+
+        .country {
+            stroke: #2d3748;
+            stroke-width: 0.5;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .country:hover {
+            stroke: #63b3ed;
+            stroke-width: 1.5;
+            filter: brightness(1.2);
+        }
+
+        .country.player {
+            stroke: #e53e3e;
+            stroke-width: 2;
+            filter: brightness(1.3) saturate(1.2);
+        }
+
+        .country.selected {
+            stroke: #48bb78;
+            stroke-width: 2;
+            filter: brightness(1.2);
+        }
+
+        .country.at-war {
+            stroke: #ff6b6b;
+            stroke-width: 2;
+            animation: warPulse 2s infinite;
+        }
+
+        .country.puppet {
+            stroke: #9b59b6;
+            stroke-width: 1.5;
+            opacity: 0.8;
+        }
+
+        .country.ally {
+            stroke: #2ecc71;
+            stroke-width: 1.5;
+        }
+
+        @keyframes warPulse {
+            0%, 100% { filter: brightness(1); }
+            50% { filter: brightness(1.5); }
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.05) 100%);
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            position: relative;
+        }
+
+        .stat-value {
+            font-size: 16px;
+            font-weight: bold;
+            margin-top: 3px;
+        }
+
+        .stat-label {
+            font-size: 11px;
+            opacity: 0.8;
+        }
+
+        .ideology-display {
+            background: linear-gradient(135deg, rgba(138, 43, 226, 0.2) 0%, rgba(75, 0, 130, 0.2) 100%);
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            text-align: center;
+            border: 1px solid rgba(138, 43, 226, 0.3);
+        }
+
+        .country-info {
+            margin-bottom: 15px;
+        }
+
+        .country-name {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .country-description {
+            font-size: 12px;
+            opacity: 0.8;
+            line-height: 1.4;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            padding: 8px 12px;
+            color: white;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.2s ease;
+            margin: 3px 0;
+        }
+
+        .btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn.primary {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .btn.war {
+            background: linear-gradient(135deg, #ff416c 0%, #ff4b2b 100%);
+        }
+
+        .btn.diplomacy {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+
+        .btn.espionage {
+            background: linear-gradient(135deg, #8e44ad 0%, #9b59b6 100%);
+        }
+
+        .btn.economy {
+            background: linear-gradient(135deg, #f39c12 0%, #d68910 100%);
+        }
+
+        .actions-panel {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+
+        .actions-title {
+            font-size: 14px;
+            font-weight: bold;
+            margin-bottom: 8px;
+            color: #64ffda;
+        }
+
+        .era-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 5px;
+            margin-bottom: 10px;
+        }
+
+        .decision-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.9);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .decision-card {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            padding: 30px;
+            border-radius: 15px;
+            max-width: 800px;
+            width: 95%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.7);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .decision-title {
+            font-size: 22px;
+            margin-bottom: 15px;
+            color: #ecf0f1;
+        }
+
+        .decision-text {
+            font-size: 16px;
+            line-height: 1.6;
+            margin-bottom: 20px;
+            color: #bdc3c7;
+        }
+
+        .decision-options {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 10px;
+        }
+
+        .option-btn {
+            padding: 15px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s ease;
+            font-weight: bold;
+            text-align: left;
+            position: relative;
+        }
+
+        .option-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+        }
+
+        .option-effects {
+            font-size: 11px;
+            opacity: 0.8;
+            margin-top: 5px;
+            font-weight: normal;
+        }
+
+        .option-btn.aggressive {
+            background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+            color: white;
+        }
+
+        .option-btn.diplomatic {
+            background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);
+            color: white;
+        }
+
+        .option-btn.economic {
+            background: linear-gradient(135deg, #f39c12 0%, #d68910 100%);
+            color: white;
+        }
+
+        .option-btn.neutral {
+            background: linear-gradient(135deg, #95a5a6 0%, #7f8c8d 100%);
+            color: white;
+        }
+
+        .option-btn.espionage {
+            background: linear-gradient(135deg, #8e44ad 0%, #7d3c98 100%);
+            color: white;
+        }
+
+        .option-btn.progressive {
+            background: linear-gradient(135deg, #2ecc71 0%, #27ae60 100%);
+            color: white;
+        }
+
+        .option-btn.conservative {
+            background: linear-gradient(135deg, #e67e22 0%, #d35400 100%);
+            color: white;
+        }
+
+        .option-btn.military {
+            background: linear-gradient(135deg, #34495e 0%, #2c3e50 100%);
+            color: white;
+        }
+
+        .game-log {
+            background: rgba(0, 0, 0, 0.6);
+            padding: 12px;
+            border-radius: 8px;
+            height: 180px;
+            overflow-y: auto;
+            margin-top: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .log-entry {
+            margin-bottom: 6px;
+            padding: 4px;
+            border-left: 3px solid #3498db;
+            padding-left: 8px;
+            font-size: 11px;
+            opacity: 0.9;
+        }
+
+        .log-entry.war {
+            border-left-color: #e74c3c;
+        }
+
+        .log-entry.diplomacy {
+            border-left-color: #2ecc71;
+        }
+
+        .log-entry.internal {
+            border-left-color: #f39c12;
+        }
+
+        .log-entry.espionage {
+            border-left-color: #8e44ad;
+        }
+
+        .tooltip {
+            position: absolute;
+            background: rgba(0, 0, 0, 0.95);
+            color: white;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 12px;
+            pointer-events: none;
+            z-index: 999;
+            display: none;
+            max-width: 250px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .tooltip-title {
+            font-weight: bold;
+            margin-bottom: 5px;
+            color: #64ffda;
+        }
+
+        .turn-counter {
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .start-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            text-align: center;
+        }
+
+        .start-title {
+            font-size: 48px;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+            background: linear-gradient(45deg, #ff6b6b, #4ecdc4, #45b7d1, #96ceb4, #feca57);
+            background-size: 400% 400%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: gradientShift 3s ease infinite;
+        }
+
+        @keyframes gradientShift {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        .start-subtitle {
+            font-size: 18px;
+            margin-bottom: 40px;
+            opacity: 0.8;
+        }
+
+        .era-cards {
+            display: flex;
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+
+        .era-card {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 25px;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            min-width: 220px;
+            border: 2px solid transparent;
+            backdrop-filter: blur(10px);
+        }
+
+        .era-card:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-8px);
+        }
+
+        .era-card.selected {
+            border-color: #f093fb;
+            background: rgba(240, 147, 251, 0.2);
+        }
+
+        .era-title {
+            font-size: 22px;
+            margin-bottom: 12px;
+        }
+
+        .era-description {
+            font-size: 14px;
+            opacity: 0.8;
+            line-height: 1.4;
+        }
+
+        .country-selection {
+            display: none;
+            margin-top: 30px;
+        }
+
+        .country-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            max-width: 1200px;
+            max-height: 400px;
+            overflow-y: auto;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+        }
+
+        .country-card {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: 2px solid transparent;
+            text-align: center;
+        }
+
+        .country-card:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: scale(1.02);
+        }
+
+        .country-card.selected {
+            border-color: #f093fb;
+            background: rgba(240, 147, 251, 0.2);
+        }
+
+        .country-card-name {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .country-card-ideology {
+            font-size: 12px;
+            opacity: 0.8;
+            margin-bottom: 8px;
+        }
+
+        .country-card-stats {
+            font-size: 10px;
+            opacity: 0.7;
+        }
+
+        .relations-panel {
+            background: rgba(0, 0, 0, 0.4);
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            max-height: 120px;
+            overflow-y: auto;
+        }
+
+        .relation-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 3px 0;
+            font-size: 11px;
+        }
+
+        .relation-status {
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 10px;
+        }
+
+        .relation-status.ally { background: #27ae60; }
+        .relation-status.enemy { background: #e74c3c; }
+        .relation-status.neutral { background: #7f8c8d; }
+        .relation-status.puppet { background: #9b59b6; }
+        .relation-status.federation { background: #3498db; }
+
+        .zoom-controls {
+            position: absolute;
+            top: 80px;
+            right: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .zoom-btn {
+            width: 40px;
+            height: 40px;
+            background: rgba(0, 0, 0, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .zoom-btn:hover {
+            background: rgba(0, 0, 0, 0.9);
+        }
+
+        .target-selection {
+            background: rgba(0, 0, 0, 0.4);
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            display: none;
+        }
+
+        .target-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 5px;
+            max-height: 120px;
+            overflow-y: auto;
+        }
+
+        .target-btn {
+            padding: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 11px;
+            transition: all 0.2s ease;
+        }
+
+        .target-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: scale(1.02);
+        }
+
+        /* Era-specific country colors */
+        .colonial-british { fill: #dc143c; }
+        .colonial-spanish { fill: #ffd700; }
+        .colonial-french { fill: #0055a4; }
+        .colonial-portuguese { fill: #006600; }
+        .colonial-dutch { fill: #ff9900; }
+        .colonial-russian { fill: #0066cc; }
+        .colonial-ottoman { fill: #cc0000; }
+        .colonial-chinese { fill: #ffde00; }
+        .colonial-mughal { fill: #ff6600; }
+        .colonial-safavid { fill: #009900; }
+        .colonial-independent { fill: #8b7355; }
+        .colonial-tribal { fill: #654321; }
+
+        .ww2-allies { fill: #4169e1; }
+        .ww2-axis { fill: #ff0000; }
+        .ww2-comintern { fill: #8b0000; }
+        .ww2-neutral { fill: #808080; }
+
+        .modern-democratic { fill: #4682b4; }
+        .modern-authoritarian { fill: #8b0000; }
+        .modern-mixed { fill: #daa520; }
+        .modern-failed { fill: #696969; }
+
+        .war-indicator {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: #e74c3c;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .federation-indicator {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: #3498db;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="start-screen" id="startScreen">
+        <h1 class="start-title">🌍 Global Strategy: Reborn</h1>
+        <p class="start-subtitle">Forge your nation's destiny through diplomacy, war, and cunning</p>
+        
+        <div class="era-cards">
+            <div class="era-card" data-era="colonial">
+                <h3 class="era-title">🏴‍☠️ Colonial Era</h3>
+                <p class="era-description">1700 CE<br>Age of empires, exploration, and colonial expansion. Navigate mercantilism, native relations, and European power struggles.</p>
+            </div>
+            <div class="era-card" data-era="ww2">
+                <h3 class="era-title">⚔️ World War 2</h3>
+                <p class="era-description">1939-1945<br>The world at war. Choose sides between Axis, Allies, and Comintern. Industrial warfare and ideological conflict.</p>
+            </div>
+            <div class="era-card" data-era="modern">
+                <h3 class="era-title">🌐 Modern Day</h3>
+                <p class="era-description">2024<br>Navigate globalization, cyber warfare, climate change, and the information age. Democracy vs authoritarianism.</p>
+            </div>
+        </div>
+        
+        <div class="country-selection" id="countrySelection">
+            <h3 style="margin-bottom: 15px;">Choose Your Nation</h3>
+            <div class="country-grid" id="countryGrid"></div>
+        </div>
+        
+        <button class="btn primary" id="startGame" style="display: none; padding: 15px 30px; font-size: 16px;">Begin Your Reign</button>
+    </div>
+
+    <div class="game-container" style="display: none;" id="gameContainer">
+        <div class="sidebar">
+            <div class="country-info">
+                <div class="country-name" id="countryName">Select a Country</div>
+                <div class="country-description" id="countryDescription">Choose your nation from the world map to begin your journey</div>
+            </div>
+
+            <div class="ideology-display">
+                <div style="font-weight: bold; margin-bottom: 5px;">Ideology</div>
+                <div id="ideologyName">None</div>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-label">💰 Treasury</div>
+                    <div class="stat-value" id="treasury">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">🛡️ Military</div>
+                    <div class="stat-value" id="military">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">👥 Stability</div>
+                    <div class="stat-value" id="stability">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">🌐 Influence</div>
+                    <div class="stat-value" id="influence">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">🏭 Industry</div>
+                    <div class="stat-value" id="industry">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">🧬 Technology</div>
+                    <div class="stat-value" id="technology">0</div>
+                </div>
+            </div>
+
+            <div class="actions-panel">
+                <div class="actions-title" id="actionsTitle">🎯 Era Actions</div>
+                <div class="era-actions" id="eraActions">
+                    <!-- Era-specific actions will be populated here -->
+                </div>
+                <div class="era-actions">
+                    <button class="btn war" id="declareWarBtn">🗡️ Declare War</button>
+                    <button class="btn diplomacy" id="negotiateBtn">🤝 Diplomacy</button>
+                    <button class="btn espionage" id="espionageBtn">🕵️ Espionage</button>
+                    <button class="btn economy" id="economyBtn">💼 Economics</button>
+                </div>
+            </div>
+
+            <div class="target-selection" id="targetSelection">
+                <div class="actions-title">Select Target</div>
+                <div class="target-grid" id="targetGrid"></div>
+                <button class="btn" id="cancelTargetBtn" style="margin-top: 10px;">Cancel</button>
+            </div>
+
+            <div class="relations-panel">
+                <div class="actions-title">🌍 Relations</div>
+                <div id="relationsList">
+                    <div class="relation-item">
+                        <span>Select a country to view relations</span>
+                    </div>
+                </div>
+            </div>
+
+            <button class="btn primary" id="nextTurn" style="display: none; font-size: 14px; padding: 12px;">⏭️ Next Turn</button>
+            
+            <div class="game-log">
+                <div class="log-entry">🎮 Welcome to Global Strategy! Choose your era and nation to forge your destiny.</div>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="header">
+                <div class="turn-counter">Turn: <span id="turnCounter">0</span> | <span id="currentEra">Colonial Era</span></div>
+                <div class="controls">
+                    <button class="btn" id="saveGame">💾 Save</button>
+                    <button class="btn" id="loadGame">📁 Load</button>
+                </div>
+            </div>
+
+            <div class="map-container">
+                <div class="zoom-controls">
+                    <button class="zoom-btn" id="zoomIn">+</button>
+                    <button class="zoom-btn" id="zoomOut">−</button>
+                    <button class="zoom-btn" id="resetZoom">⌂</button>
+                </div>
+                
+                <!-- War and Federation Indicators -->
+                <div class="war-indicator" id="warIndicator" style="display: none;">
+                    🔥 At War: <span id="warCount">0</span>
+                </div>
+                
+                <div class="federation-indicator" id="federationIndicator" style="display: none;">
+                    🤝 Federation Members: <span id="federationCount">0</span>
+                </div>
+                
+                <svg id="worldMap" viewBox="0 0 1200 600">
+                    <!-- Colonial Era Map (1700s) -->
+                    <g id="colonialMap" style="display: none;">
+                        <!-- Major European Powers -->
+                        <path class="country colonial-british" data-name="England" data-ideology="Constitutional Monarchy" d="M520,120 L550,110 L560,125 L545,140 L530,135 Z"/>
+                        <path class="country colonial-french" data-name="France" data-ideology="Absolute Monarchy" d="M500,140 L530,135 L535,155 L520,170 L495,165 Z"/>
+                        <path class="country colonial-spanish" data-name="Spain" data-ideology="Absolute Monarchy" d="M480,170 L520,170 L525,190 L485,195 Z"/>
+                        <path class="country colonial-portuguese" data-name="Portugal" data-ideology="Constitutional Monarchy" d="M470,170 L480,170 L485,195 L470,190 Z"/>
+                        <path class="country colonial-dutch" data-name="Dutch Republic" data-ideology="Federal Republic" d="M530,125 L545,120 L550,135 L535,140 Z"/>
+                        <path class="country colonial-russian" data-name="Russian Empire" data-ideology="Absolute Monarchy" d="M580,80 L780,70 L790,180 L570,190 Z"/>
+                        <path class="country colonial-ottoman" data-name="Ottoman Empire" data-ideology="Constitutional Monarchy" d="M570,190 L650,185 L680,220 L620,240 L565,235 Z"/>
+                        
+                        <!-- Other European Nations -->
+                        <path class="country colonial-independent" data-name="Polish-Lithuanian Commonwealth" data-ideology="Elective Monarchy" d="M550,140 L580,135 L585,165 L555,170 Z"/>
+                        <path class="country colonial-independent" data-name="Holy Roman Empire" data-ideology="Federal Monarchy" d="M535,140 L570,135 L575,165 L540,170 Z"/>
+                        <path class="country colonial-independent" data-name="Sweden" data-ideology="Absolute Monarchy" d="M545,80 L570,75 L575,120 L550,125 Z"/>
+                        <path class="country colonial-independent" data-name="Austria" data-ideology="Absolute Monarchy" d="M540,155 L565,150 L570,175 L545,180 Z"/>
+                        <path class="country colonial-independent" data-name="Prussia" data-ideology="Absolute Monarchy" d="M555,130 L580,125 L585,150 L560,155 Z"/>
+                        <path class="country colonial-independent" data-name="Denmark-Norway" data-ideology="Absolute Monarchy" d="M530,90 L555,85 L560,115 L535,120 Z"/>
+                        
+                        <!-- Asian Empires -->
+                        <path class="country colonial-chinese" data-name="Qing Empire" data-ideology="Absolute Monarchy" d="M780,140 L950,130 L960,240 L770,250 Z"/>
+                        <path class="country colonial-mughal" data-name="Mughal Empire" data-ideology="Absolute Monarchy" d="M700,240 L780,235 L785,320 L695,325 Z"/>
+                        <path class="country colonial-safavid" data-name="Safavid Empire" data-ideology="Absolute Monarchy" d="M620,240 L700,235 L705,300 L615,305 Z"/>
+                        <path class="country colonial-independent" data-name="Japan" data-ideology="Absolute Monarchy" d="M980,180 L1020,175 L1025,210 L985,215 Z"/>
+                        <path class="country colonial-independent" data-name="Korea" data-ideology="Absolute Monarchy" d="M960,165 L980,160 L985,185 L965,190 Z"/>
+                        <path class="country colonial-independent" data-name="Siam" data-ideology="Absolute Monarchy" d="M850,320 L880,315 L885,355 L855,360 Z"/>
+                        <path class="country colonial-independent" data-name="Burma" data-ideology="Absolute Monarchy" d="M820,340 L850,335 L855,375 L825,380 Z"/>
+                        <path class="country colonial-independent" data-name="Vietnam" data-ideology="Absolute Monarchy" d="M880,340 L910,335 L915,375 L885,380 Z"/>
+                        
+                        <!-- American Colonies -->
+                        <path class="country colonial-spanish" data-name="New Spain" data-ideology="Colonial Administration" d="M120,200 L280,190 L290,320 L110,330 Z"/>
+                        <path class="country colonial-spanish" data-name="Peru" data-ideology="Colonial Administration" d="M220,360 L320,355 L330,480 L210,485 Z"/>
+                        <path class="country colonial-portuguese" data-name="Brazil" data-ideology="Colonial Administration" d="M320,300 L450,295 L460,450 L310,455 Z"/>
+                        <path class="country colonial-british" data-name="British North America" data-ideology="Colonial Administration" d="M150,100 L350,90 L360,190 L140,200 Z"/>
+                        <path class="country colonial-french" data-name="New France" data-ideology="Colonial Administration" d="M200,50 L400,40 L410,100 L190,110 Z"/>
+                        <path class="country colonial-spanish" data-name="La Plata" data-ideology="Colonial Administration" d="M280,450 L380,445 L390,520 L270,525 Z"/>
+                        
+                        <!-- African States -->
+                        <path class="country colonial-independent" data-name="Morocco" data-ideology="Absolute Monarchy" d="M460,200 L500,195 L505,230 L465,235 Z"/>
+                        <path class="country colonial-ottoman" data-name="Egypt" data-ideology="Ottoman Province" d="M540,250 L580,245 L585,290 L545,295 Z"/>
+                        <path class="country colonial-independent" data-name="Ethiopia" data-ideology="Absolute Monarchy" d="M580,320 L620,315 L625,360 L585,365 Z"/>
+                        <path class="country colonial-tribal" data-name="Kongo" data-ideology="Tribal Confederation" d="M520,380 L560,375 L565,415 L525,420 Z"/>
+                        <path class="country colonial-tribal" data-name="Ashanti" data-ideology="Tribal Confederation" d="M480,320 L520,315 L525,355 L485,360 Z"/>
+                        <path class="country colonial-independent" data-name="Mali" data-ideology="Islamic Sultanate" d="M440,300 L480,295 L485,335 L445,340 Z"/>
+                        <path class="country colonial-independent" data-name="Songhai" data-ideology="Islamic Sultanate" d="M480,280 L520,275 L525,315 L485,320 Z"/>
+                        
+                        <!-- Native American Nations -->
+                        <path class="country colonial-tribal" data-name="Iroquois Confederacy" data-ideology="Tribal Confederacy" d="M200,150 L250,145 L255,175 L205,180 Z"/>
+                        <path class="country colonial-tribal" data-name="Cherokee Nation" data-ideology="Tribal Government" d="M180,180 L230,175 L235,205 L185,210 Z"/>
+                        <path class="country colonial-tribal" data-name="Comanche" data-ideology="Tribal Government" d="M150,220 L200,215 L205,245 L155,250 Z"/>
+                        <path class="country colonial-tribal" data-name="Apache" data-ideology="Tribal Government" d="M120,240 L170,235 L175,265 L125,270 Z"/>
+                        <path class="country colonial-tribal" data-name="Aztec Remnants" data-ideology="Tribal Government" d="M140,270 L190,265 L195,295 L145,300 Z"/>
+                        
+                        <!-- Oceania -->
+                        <path class="country colonial-tribal" data-name="Aboriginal Australia" data-ideology="Tribal Confederation" d="M900,420 L1050,410 L1060,500 L890,510 Z"/>
+                        <path class="country colonial-tribal" data-name="Maori" data-ideology="Tribal Confederation" d="M1070,480 L1100,475 L1105,510 L1075,515 Z"/>
+                        
+                        <!-- Lesser European States -->
+                        <path class="country colonial-independent" data-name="Venice" data-ideology="Merchant Republic" d="M545,175 L560,170 L565,185 L550,190 Z"/>
+                        <path class="country colonial-independent" data-name="Papal States" data-ideology="Theocracy" d="M540,185 L555,180 L560,200 L545,205 Z"/>
+                        <path class="country colonial-independent" data-name="Genoa" data-ideology="Merchant Republic" d="M530,175 L545,170 L550,185 L535,190 Z"/>
+                        <path class="country colonial-independent" data-name="Naples" data-ideology="Absolute Monarchy" d="M550,200 L570,195 L575,220 L555,225 Z"/>
+                    </g>
+
+                    <!-- WW2 Era Map (1939-1945) -->
+                    <g id="ww2Map" style="display: none;">
+                        <!-- Axis Powers -->
+                        <path class="country ww2-axis" data-name="Nazi Germany" data-ideology="Fascism" d="M520,120 L580,115 L585,170 L515,175 Z"/>
+                        <path class="country ww2-axis" data-name="Italy" data-ideology="Fascism" d="M540,175 L570,170 L580,220 L550,225 Z"/>
+                        <path class="country ww2-axis" data-name="Japan" data-ideology="Militaristic Fascism" d="M950,160 L1000,155 L1010,200 L960,205 Z"/>
+                        <path class="country ww2-axis" data-name="Hungary" data-ideology="Fascism" d="M580,160 L610,155 L615,180 L585,185 Z"/>
+                        <path class="country ww2-axis" data-name="Romania" data-ideology="Fascism" d="M610,170 L640,165 L645,195 L615,200 Z"/>
+                        <path class="country ww2-axis" data-name="Bulgaria" data-ideology="Fascism" d="M640,180 L670,175 L675,205 L645,210 Z"/>
+                        <path class="country ww2-axis" data-name="Finland" data-ideology="Co-belligerent" d="M560,60 L590,55 L595,100 L565,105 Z"/>
+                        <path class="country ww2-axis" data-name="Thailand" data-ideology="Military Dictatorship" d="M850,320 L880,315 L885,350 L855,355 Z"/>
+                        <path class="country ww2-axis" data-name="Iraq" data-ideology="Military Coup" d="M650,240 L690,235 L695,270 L655,275 Z"/>
+                        
+                        <!-- Axis Puppets and Occupied -->
+                        <path class="country ww2-axis" data-name="Vichy France" data-ideology="Fascist Puppet" d="M480,175 L515,170 L525,200 L485,205 Z"/>
+                        <path class="country ww2-axis" data-name="Manchukuo" data-ideology="Fascist Puppet" d="M900,120 L950,115 L955,160 L905,165 Z"/>
+                        <path class="country ww2-axis" data-name="Croatian Ustase" data-ideology="Fascist Puppet" d="M590,185 L620,180 L625,205 L595,210 Z"/>
+                        <path class="country ww2-axis" data-name="Slovak Republic" data-ideology="Fascist Puppet" d="M585,150 L610,145 L615,170 L590,175 Z"/>
+                        
+                        <!-- Allied Powers -->
+                        <path class="country ww2-allies" data-name="United Kingdom" data-ideology="Parliamentary Democracy" d="M480,110 L520,105 L530,135 L490,140 Z"/>
+                        <path class="country ww2-allies" data-name="United States" data-ideology="Federal Democracy" d="M80,120 L280,110 L290,240 L70,250 Z"/>
+                        <path class="country ww2-allies" data-name="Canada" data-ideology="Parliamentary Democracy" d="M80,60 L350,50 L360,120 L70,130 Z"/>
+                        <path class="country ww2-allies" data-name="Australia" data-ideology="Parliamentary Democracy" d="M880,400 L1030,390 L1040,480 L870,490 Z"/>
+                        <path class="country ww2-allies" data-name="South Africa" data-ideology="Parliamentary Democracy" d="M540,420 L590,415 L595,460 L545,465 Z"/>
+                        <path class="country ww2-allies" data-name="India" data-ideology="Colonial Administration" d="M720,240 L820,235 L825,340 L715,345 Z"/>
+                        <path class="country ww2-allies" data-name="Free France" data-ideology="Parliamentary Democracy" d="M460,220 L480,215 L485,240 L465,245 Z"/>
+                        <path class="country ww2-allies" data-name="Brazil" data-ideology="Estado Novo" d="M280,320 L420,310 L430,450 L270,460 Z"/>
+                        <path class="country ww2-allies" data-name="China" data-ideology="Nationalist Republic" d="M820,140 L900,130 L910,280 L810,290 Z"/>
+                        <path class="country ww2-allies" data-name="Mexico" data-ideology="Presidential Republic" d="M80,200 L180,195 L190,280 L70,285 Z"/>
+                        <path class="country ww2-allies" data-name="Ethiopia" data-ideology="Constitutional Monarchy" d="M580,340 L620,335 L625,370 L585,375 Z"/>
+                        <path class="country ww2-allies" data-name="Poland" data-ideology="Government in Exile" d="M580,130 L610,125 L615,150 L585,155 Z"/>
+                        <path class="country ww2-allies" data-name="Norway" data-ideology="Government in Exile" d="M520,70 L550,65 L555,105 L525,110 Z"/>
+                        <path class="country ww2-allies" data-name="Netherlands" data-ideology="Government in Exile" d="M520,120 L535,115 L540,135 L525,140 Z"/>
+                        <path class="country ww2-allies" data-name="Belgium" data-ideology="Government in Exile" d="M510,135 L525,130 L530,150 L515,155 Z"/>
+                        <path class="country ww2-allies" data-name="Yugoslavia" data-ideology="Partisan Republic" d="M620,185 L650,180 L655,210 L625,215 Z"/>
+                        <path class="country ww2-allies" data-name="Greece" data-ideology="Parliamentary Democracy" d="M650,210 L680,205 L690,235 L660,240 Z"/>
+                        
+                        <!-- Communist Powers -->
+                        <path class="country ww2-comintern" data-name="Soviet Union" data-ideology="Marxist-Leninist" d="M590,70 L900,60 L910,220 L580,230 Z"/>
+                        <path class="country ww2-comintern" data-name="Mongolia" data-ideology="Marxist-Leninist" d="M820,120 L880,115 L885,150 L825,155 Z"/>
+                        <path class="country ww2-comintern" data-name="Tannu Tuva" data-ideology="Marxist-Leninist" d="M800,110 L830,105 L835,130 L805,135 Z"/>
+                        
+                        <!-- Neutral Countries -->
+                        <path class="country ww2-neutral" data-name="Switzerland" data-ideology="Federal Democracy" d="M525,160 L545,155 L550,175 L530,180 Z"/>
+                        <path class="country ww2-neutral" data-name="Sweden" data-ideology="Constitutional Monarchy" d="M540,80 L570,75 L575,115 L545,120 Z"/>
+                        <path class="country ww2-neutral" data-name="Spain" data-ideology="Fascist Dictatorship" d="M460,175 L500,170 L510,205 L470,210 Z"/>
+                        <path class="country ww2-neutral" data-name="Portugal" data-ideology="Fascist Dictatorship" d="M450,175 L470,170 L475,205 L455,210 Z"/>
+                        <path class="country ww2-neutral" data-name="Turkey" data-ideology="Single-Party State" d="M580,200 L650,195 L660,230 L590,235 Z"/>
+                        <path class="country ww2-neutral" data-name="Iran" data-ideology="Constitutional Monarchy" d="M650,230 L720,225 L730,270 L660,275 Z"/>
+                        <path class="country ww2-neutral" data-name="Afghanistan" data-ideology="Constitutional Monarchy" d="M680,260 L720,255 L725,285 L685,290 Z"/>
+                        <path class="country ww2-neutral" data-name="Saudi Arabia" data-ideology="Absolute Monarchy" d="M620,270 L680,265 L690,320 L630,325 Z"/>
+                        <path class="country ww2-neutral" data-name="Argentina" data-ideology="Military Junta" d="M240,400 L320,395 L330,500 L230,505 Z"/>
+                        <path class="country ww2-neutral" data-name="Chile" data-ideology="Parliamentary Republic" d="M220,380 L240,375 L250,520 L210,525 Z"/>
+                        <path class="country ww2-neutral" data-name="Colombia" data-ideology="Conservative Republic" d="M200,320 L240,315 L250,360 L210,365 Z"/>
+                        <path class="country ww2-neutral" data-name="Venezuela" data-ideology="Democratic Republic" d="M240,300 L280,295 L290,340 L250,345 Z"/>
+                        <path class="country ww2-neutral" data-name="Peru" data-ideology="Military Dictatorship" d="M180,360 L220,355 L230,400 L190,405 Z"/>
+                        <path class="country ww2-neutral" data-name="Bolivia" data-ideology="Military Junta" d="M220,380 L260,375 L270,420 L230,425 Z"/>
+                        <path class="country ww2-neutral" data-name="Paraguay" data-ideology="Military Dictatorship" d="M270,420 L300,415 L310,450 L280,455 Z"/>
+                        <path class="country ww2-neutral" data-name="Uruguay" data-ideology="Democratic Republic" d="M300,450 L320,445 L325,470 L305,475 Z"/>
+                        <path class="country ww2-neutral" data-name="Ecuador" data-ideology="Democratic Republic" d="M160,340 L180,335 L185,365 L165,370 Z"/>
+                    </g>
+
+                    <!-- Modern Era Map (2024) -->
+                    <g id="modernMap" style="display: block;">
+                        <!-- Major Powers -->
+                        <path class="country modern-democratic" data-name="United States" data-ideology="Federal Democracy" d="M80,120 L320,110 L330,260 L70,270 Z"/>
+                        <path class="country modern-authoritarian" data-name="Iran" data-ideology="Islamic Republic" d="M790,260 L850,255 L855,335 L785,340 Z"/>
+                        <path class="country modern-authoritarian" data-name="Saudi Arabia" data-ideology="Absolute Monarchy" d="M750,320 L820,315 L825,380 L745,385 Z"/>
+                        <path class="country modern-failed" data-name="Yemen" data-ideology="Failed State" d="M790,380 L820,375 L825,405 L795,410 Z"/>
+                        <path class="country modern-mixed" data-name="Oman" data-ideology="Absolute Monarchy" d="M825,360 L855,355 L860,390 L830,395 Z"/>
+                        <path class="country modern-mixed" data-name="UAE" data-ideology="Federal Monarchy" d="M820,350 L845,345 L850,370 L825,375 Z"/>
+                        <path class="country modern-mixed" data-name="Qatar" data-ideology="Absolute Monarchy" d="M815,340 L825,335 L830,350 L820,355 Z"/>
+                        <path class="country modern-mixed" data-name="Kuwait" data-ideology="Constitutional Monarchy" d="M790,320 L805,315 L810,335 L795,340 Z"/>
+                        <path class="country modern-mixed" data-name="Bahrain" data-ideology="Constitutional Monarchy" d="M800,340 L810,335 L815,350 L805,355 Z"/>
+                        <path class="country modern-failed" data-name="Afghanistan" data-ideology="Islamic Emirate" d="M820,275 L860,270 L865,315 L825,320 Z"/>
+                        
+                        <!-- South Asia -->
+                        <path class="country modern-mixed" data-name="Pakistan" data-ideology="Parliamentary Republic" d="M860,280 L900,275 L905,340 L865,345 Z"/>
+                        <path class="country modern-democratic" data-name="India" data-ideology="Federal Parliamentary Republic" d="M900,280 L980,275 L985,400 L895,405 Z"/>
+                        <path class="country modern-mixed" data-name="Bangladesh" data-ideology="Parliamentary Republic" d="M980,320 L1010,315 L1015,350 L985,355 Z"/>
+                        <path class="country modern-democratic" data-name="Sri Lanka" data-ideology="Presidential Republic" d="M960,400 L980,395 L985,420 L965,425 Z"/>
+                        <path class="country modern-mixed" data-name="Nepal" data-ideology="Federal Parliamentary Republic" d="M920,280 L950,275 L955,300 L925,305 Z"/>
+                        <path class="country modern-mixed" data-name="Bhutan" data-ideology="Constitutional Monarchy" d="M950,285 L970,280 L975,305 L955,310 Z"/>
+                        <path class="country modern-democratic" data-name="Maldives" data-ideology="Presidential Republic" d="M920,420 L930,415 L935,430 L925,435 Z"/>
+                        
+                        <!-- East Asia -->
+                        <path class="country modern-authoritarian" data-name="North Korea" data-ideology="Juche Totalitarianism" d="M1020,180 L1040,175 L1045,210 L1025,215 Z"/>
+                        <path class="country modern-democratic" data-name="South Korea" data-ideology="Presidential Republic" d="M1025,210 L1045,205 L1050,240 L1030,245 Z"/>
+                        <path class="country modern-democratic" data-name="Japan" data-ideology="Parliamentary Constitutional Monarchy" d="M1050,160 L1100,155 L1110,220 L1060,225 Z"/>
+                        <path class="country modern-mixed" data-name="Mongolia" data-ideology="Parliamentary Republic" d="M900,140 L980,135 L985,180 L905,185 Z"/>
+                        <path class="country modern-mixed" data-name="Taiwan" data-ideology="Democratic Republic" d="M1030,245 L1050,240 L1055,265 L1035,270 Z"/>
+                        
+                        <!-- Southeast Asia -->
+                        <path class="country modern-mixed" data-name="Myanmar" data-ideology="Military Junta" d="M1010,320 L1040,315 L1045,380 L1015,385 Z"/>
+                        <path class="country modern-mixed" data-name="Thailand" data-ideology="Constitutional Monarchy" d="M1040,350 L1070,345 L1075,390 L1045,395 Z"/>
+                        <path class="country modern-authoritarian" data-name="Vietnam" data-ideology="One-Party Socialist Republic" d="M1040,320 L1070,315 L1075,370 L1045,375 Z"/>
+                        <path class="country modern-authoritarian" data-name="Laos" data-ideology="One-Party Socialist Republic" d="M1020,340 L1040,335 L1045,365 L1025,370 Z"/>
+                        <path class="country modern-mixed" data-name="Cambodia" data-ideology="Parliamentary Constitutional Monarchy" d="M1045,365 L1065,360 L1070,385 L1050,390 Z"/>
+                        <path class="country modern-democratic" data-name="Malaysia" data-ideology="Federal Parliamentary Constitutional Monarchy" d="M1070,390 L1100,385 L1110,420 L1080,425 Z"/>
+                        <path class="country modern-democratic" data-name="Singapore" data-ideology="Parliamentary Republic" d="M1095,420 L1105,415 L1110,430 L1100,435 Z"/>
+                        <path class="country modern-mixed" data-name="Indonesia" data-ideology="Presidential Republic" d="M1000,420 L1120,410 L1130,480 L990,490 Z"/>
+                        <path class="country modern-mixed" data-name="Philippines" data-ideology="Presidential Republic" d="M1100,350 L1130,345 L1135,400 L1105,405 Z"/>
+                        <path class="country modern-authoritarian" data-name="Brunei" data-ideology="Absolute Monarchy" d="M1110,400 L1125,395 L1130,415 L1115,420 Z"/>
+                        <path class="country modern-democratic" data-name="Timor-Leste" data-ideology="Semi-Presidential Republic" d="M1120,460 L1135,455 L1140,475 L1125,480 Z"/>
+                        
+                        <!-- Africa -->
+                        <path class="country modern-mixed" data-name="Egypt" data-ideology="Presidential Republic" d="M580,280 L620,275 L625,330 L585,335 Z"/>
+                        <path class="country modern-failed" data-name="Libya" data-ideology="Failed State" d="M540,280 L580,275 L585,330 L545,335 Z"/>
+                        <path class="country modern-mixed" data-name="Tunisia" data-ideology="Parliamentary Republic" d="M520,270 L545,265 L550,295 L525,300 Z"/>
+                        <path class="country modern-mixed" data-name="Algeria" data-ideology="Presidential Republic" d="M480,270 L530,265 L535,320 L485,325 Z"/>
+                        <path class="country modern-mixed" data-name="Morocco" data-ideology="Constitutional Monarchy" d="M450,270 L485,265 L490,320 L455,325 Z"/>
+                        <path class="country modern-failed" data-name="Sudan" data-ideology="Military Government" d="M580,330 L620,325 L625,380 L585,385 Z"/>
+                        <path class="country modern-failed" data-name="South Sudan" data-ideology="Presidential Republic" d="M600,380 L630,375 L635,410 L605,415 Z"/>
+                        <path class="country modern-mixed" data-name="Ethiopia" data-ideology="Federal Parliamentary Republic" d="M630,360 L670,355 L675,420 L635,425 Z"/>
+                        <path class="country modern-mixed" data-name="Kenya" data-ideology="Presidential Republic" d="M640,420 L670,415 L675,460 L645,465 Z"/>
+                        <path class="country modern-mixed" data-name="Tanzania" data-ideology="Presidential Republic" d="M630,460 L660,455 L665,500 L635,505 Z"/>
+                        <path class="country modern-mixed" data-name="Uganda" data-ideology="Presidential Republic" d="M620,420 L645,415 L650,450 L625,455 Z"/>
+                        <path class="country modern-democratic" data-name="South Africa" data-ideology="Parliamentary Republic" d="M580,500 L630,495 L635,540 L585,545 Z"/>
+                        <path class="country modern-mixed" data-name="Nigeria" data-ideology="Federal Presidential Republic" d="M520,380 L560,375 L565,420 L525,425 Z"/>
+                        <path class="country modern-mixed" data-name="Ghana" data-ideology="Presidential Republic" d="M480,380 L510,375 L515,410 L485,415 Z"/>
+                        <path class="country modern-mixed" data-name="Democratic Republic of Congo" data-ideology="Presidential Republic" d="M540,420 L590,415 L595,480 L545,485 Z"/>
+                        <path class="country modern-mixed" data-name="Angola" data-ideology="Presidential Republic" d="M520,460 L560,455 L565,500 L525,505 Z"/>
+                        <path class="country modern-mixed" data-name="Mozambique" data-ideology="Presidential Republic" d="M660,480 L690,475 L695,520 L665,525 Z"/>
+                        <path class="country modern-mixed" data-name="Madagascar" data-ideology="Semi-Presidential Republic" d="M690,500 L715,495 L720,535 L695,540 Z"/>
+                        <path class="country modern-mixed" data-name="Zambia" data-ideology="Presidential Republic" d="M600,480 L630,475 L635,510 L605,515 Z"/>
+                        <path class="country modern-mixed" data-name="Zimbabwe" data-ideology="Presidential Republic" d="M630,480 L660,475 L665,510 L635,515 Z"/>
+                        <path class="country modern-mixed" data-name="Botswana" data-ideology="Parliamentary Republic" d="M600,510 L625,505 L630,530 L605,535 Z"/>
+                        <path class="country modern-mixed" data-name="Namibia" data-ideology="Presidential Republic" d="M580,520 L605,515 L610,550 L585,555 Z"/>
+                        
+                        <!-- West Africa -->
+                        <path class="country modern-mixed" data-name="Mali" data-ideology="Military Junta" d="M460,350 L500,345 L505,385 L465,390 Z"/>
+                        <path class="country modern-mixed" data-name="Burkina Faso" data-ideology="Military Junta" d="M480,370 L510,365 L515,395 L485,400 Z"/>
+                        <path class="country modern-mixed" data-name="Niger" data-ideology="Military Junta" d="M500,360 L540,355 L545,395 L505,400 Z"/>
+                        <path class="country modern-mixed" data-name="Chad" data-ideology="Military Junta" d="M540,360 L580,355 L585,400 L545,405 Z"/>
+                        <path class="country modern-mixed" data-name="Cameroon" data-ideology="Presidential Republic" d="M540,400 L570,395 L575,430 L545,435 Z"/>
+                        <path class="country modern-mixed" data-name="Central African Republic" data-ideology="Presidential Republic" d="M570,400 L600,395 L605,430 L575,435 Z"/>
+                        <path class="country modern-mixed" data-name="Gabon" data-ideology="Presidential Republic" d="M530,430 L550,425 L555,450 L535,455 Z"/>
+                        <path class="country modern-mixed" data-name="Republic of the Congo" data-ideology="Presidential Republic" d="M550,430 L575,425 L580,460 L555,465 Z"/>
+                        <path class="country modern-mixed" data-name="Ivory Coast" data-ideology="Presidential Republic" d="M460,395 L485,390 L490,420 L465,425 Z"/>
+                        <path class="country modern-mixed" data-name="Guinea" data-ideology="Military Junta" d="M440,395 L465,390 L470,420 L445,425 Z"/>
+                        <path class="country modern-mixed" data-name="Sierra Leone" data-ideology="Presidential Republic" d="M430,405 L445,400 L450,425 L435,430 Z"/>
+                        <path class="country modern-mixed" data-name="Liberia" data-ideology="Presidential Republic" d="M445,410 L465,405 L470,435 L450,440 Z"/>
+                        <path class="country modern-mixed" data-name="Senegal" data-ideology="Presidential Republic" d="M420,380 L445,375 L450,405 L425,410 Z"/>
+                        <path class="country modern-mixed" data-name="Gambia" data-ideology="Presidential Republic" d="M430,385 L440,380 L445,395 L435,400 Z"/>
+                        <path class="country modern-mixed" data-name="Guinea-Bissau" data-ideology="Semi-Presidential Republic" d="M425,390 L440,385 L445,410 L430,415 Z"/>
+                        
+                        <!-- East Africa -->
+                        <path class="country modern-mixed" data-name="Somalia" data-ideology="Failed State" d="M670,380 L700,375 L710,425 L680,430 Z"/>
+                        <path class="country modern-mixed" data-name="Eritrea" data-ideology="Presidential Republic" d="M640,350 L665,345 L670,375 L645,380 Z"/>
+                        <path class="country modern-mixed" data-name="Djibouti" data-ideology="Presidential Republic" d="M665,360 L680,355 L685,375 L670,380 Z"/>
+                        <path class="country modern-mixed" data-name="Rwanda" data-ideology="Presidential Republic" d="M630,440 L645,435 L650,455 L635,460 Z"/>
+                        <path class="country modern-mixed" data-name="Burundi" data-ideology="Presidential Republic" d="M635,450 L650,445 L655,465 L640,470 Z"/>
+                        
+                        <!-- Oceania -->
+                        <path class="country modern-democratic" data-name="Australia" data-ideology="Federal Parliamentary Constitutional Monarchy" d="M1000,460 L1150,450 L1160,540 L990,550 Z"/>
+                        <path class="country modern-democratic" data-name="New Zealand" data-ideology="Parliamentary Constitutional Monarchy" d="M1160,520 L1185,515 L1190,555 L1165,560 Z"/>
+                        <path class="country modern-democratic" data-name="Papua New Guinea" data-ideology="Parliamentary Constitutional Monarchy" d="M1130,420 L1170,415 L1175,450 L1135,455 Z"/>
+                        <path class="country modern-democratic" data-name="Fiji" data-ideology="Parliamentary Republic" d="M1180,480 L1195,475 L1200,495 L1185,500 Z"/>
+                        <path class="country modern-mixed" data-name="Solomon Islands" data-ideology="Parliamentary Constitutional Monarchy" d="M1170,450 L1185,445 L1190,465 L1175,470 Z"/>
+                        <path class="country modern-democratic" data-name="Vanuatu" data-ideology="Parliamentary Republic" d="M1185,470 L1200,465 L1200,485 L1190,490 Z"/>
+                    </g>
+                </svg>
+            </div>
+        </div>
+    </div>
+
+    <div class="decision-modal" id="decisionModal">
+        <div class="decision-card">
+            <h3 class="decision-title" id="decisionTitle">Decision Required</h3>
+            <p class="decision-text" id="decisionText">A choice must be made...</p>
+            <div class="decision-options" id="decisionOptions">
+                <!-- Decision options will be populated here -->
+            </div>
+        </div>
+    </div>
+
+    <div class="tooltip" id="tooltip"></div>
+
+    <script>
+        class GlobalStrategyReborn {
+            constructor() {
+                this.selectedEra = null;
+                this.selectedCountry = null;
+                this.playerCountry = null;
+                this.turn = 0;
+                this.gameState = {
+                    treasury: 50,
+                    military: 50,
+                    stability: 50,
+                    influence: 50,
+                    industry: 50,
+                    technology: 50,
+                    ideology: "Mixed Government"
+                };
+                this.gameLog = [];
+                this.currentDecision = null;
+                this.relations = {};
+                this.worldState = {};
+                this.atWar = [];
+                this.puppets = [];
+                this.federations = {};
+                this.currentAction = null;
+                this.zoomLevel = 1;
+                this.panX = 0;
+                this.panY = 0;
+                
+                this.countryStats = this.generateCountryStats();
+                this.events = this.generateDetailedEvents();
+                
+                this.init();
+            }
+            
+            init() {
+                this.setupEventListeners();
+                this.setupMapInteractions();
+                this.setupZoomControls();
+            }
+            
+            generateCountryStats() {
+                return {
+                    colonial: {
+                        // Major European Powers
+                        "England": { treasury: 85, military: 95, stability: 80, influence: 90, industry: 75, technology: 85, ideology: "Constitutional Monarchy" },
+                        "France": { treasury: 80, military: 85, stability: 70, influence: 85, industry: 70, technology: 75, ideology: "Absolute Monarchy" },
+                        "Spain": { treasury: 75, military: 70, stability: 65, influence: 80, industry: 60, technology: 65, ideology: "Absolute Monarchy" },
+                        "Russian Empire": { treasury: 60, military: 80, stability: 55, influence: 75, industry: 45, technology: 50, ideology: "Absolute Monarchy" },
+                        "Ottoman Empire": { treasury: 65, military: 75, stability: 60, influence: 70, industry: 55, technology: 60, ideology: "Constitutional Monarchy" },
+                        "Dutch Republic": { treasury: 90, military: 60, stability: 85, influence: 70, industry: 85, technology: 80, ideology: "Federal Republic" },
+                        "Portugal": { treasury: 50, military: 45, stability: 60, influence: 55, industry: 45, technology: 50, ideology: "Constitutional Monarchy" },
+                        
+                        // Other European States
+                        "Holy Roman Empire": { treasury: 70, military: 65, stability: 60, influence: 65, industry: 60, technology: 70, ideology: "Federal Monarchy" },
+                        "Polish-Lithuanian Commonwealth": { treasury: 55, military: 70, stability: 50, influence: 60, industry: 50, technology: 55, ideology: "Elective Monarchy" },
+                        "Sweden": { treasury: 65, military: 75, stability: 75, influence: 55, industry: 60, technology: 70, ideology: "Absolute Monarchy" },
+                        "Austria": { treasury: 70, military: 70, stability: 65, influence: 70, industry: 65, technology: 65, ideology: "Absolute Monarchy" },
+                        "Prussia": { treasury: 60, military: 85, stability: 70, influence: 50, industry: 55, technology: 70, ideology: "Absolute Monarchy" },
+                        "Denmark-Norway": { treasury: 55, military: 60, stability: 75, influence: 45, industry: 50, technology: 60, ideology: "Absolute Monarchy" },
+                        
+                        // Asian Empires
+                        "Qing Empire": { treasury: 70, military: 85, stability: 75, influence: 80, industry: 60, technology: 40, ideology: "Absolute Monarchy" },
+                        "Mughal Empire": { treasury: 65, military: 60, stability: 50, influence: 60, industry: 55, technology: 45, ideology: "Absolute Monarchy" },
+                        "Safavid Empire": { treasury: 50, military: 65, stability: 50, influence: 55, industry: 50, technology: 50, ideology: "Absolute Monarchy" },
+                        "Japan": { treasury: 40, military: 70, stability: 85, influence: 20, industry: 35, technology: 30, ideology: "Absolute Monarchy" },
+                        "Korea": { treasury: 35, military: 40, stability: 70, influence: 15, industry: 30, technology: 25, ideology: "Absolute Monarchy" },
+                        "Siam": { treasury: 45, military: 50, stability: 70, influence: 25, industry: 35, technology: 30, ideology: "Absolute Monarchy" },
+                        "Burma": { treasury: 40, military: 45, stability: 60, influence: 20, industry: 30, technology: 25, ideology: "Absolute Monarchy" },
+                        "Vietnam": { treasury: 40, military: 55, stability: 65, influence: 20, industry: 35, technology: 30, ideology: "Absolute Monarchy" },
+                        
+                        // American Colonies
+                        "New Spain": { treasury: 70, military: 50, stability: 50, influence: 45, industry: 40, technology: 45, ideology: "Colonial Administration" },
+                        "Peru": { treasury: 65, military: 45, stability: 45, influence: 40, industry: 50, technology: 40, ideology: "Colonial Administration" },
+                        "Brazil": { treasury: 60, military: 40, stability: 50, influence: 40, industry: 45, technology: 40, ideology: "Colonial Administration" },
+                        "British North America": { treasury: 50, military: 35, stability: 70, influence: 30, industry: 40, technology: 50, ideology: "Colonial Administration" },
+                        "New France": { treasury: 45, military: 40, stability: 65, influence: 25, industry: 35, technology: 45, ideology: "Colonial Administration" },
+                        "La Plata": { treasury: 55, military: 35, stability: 55, influence: 35, industry: 40, technology: 35, ideology: "Colonial Administration" },
+                        
+                        // African States
+                        "Morocco": { treasury: 40, military: 50, stability: 60, influence: 35, industry: 25, technology: 30, ideology: "Absolute Monarchy" },
+                        "Egypt": { treasury: 45, military: 55, stability: 55, influence: 40, industry: 35, technology: 35, ideology: "Ottoman Province" },
+                        "Ethiopia": { treasury: 30, military: 55, stability: 60, influence: 30, industry: 20, technology: 25, ideology: "Absolute Monarchy" },
+                        "Kongo": { treasury: 25, military: 35, stability: 55, influence: 20, industry: 15, technology: 15, ideology: "Tribal Confederation" },
+                        "Ashanti": { treasury: 35, military: 40, stability: 60, influence: 25, industry: 25, technology: 20, ideology: "Tribal Confederation" },
+                        "Mali": { treasury: 30, military: 35, stability: 50, influence: 25, industry: 20, technology: 20, ideology: "Islamic Sultanate" },
+                        "Songhai": { treasury: 25, military: 30, stability: 45, influence: 20, industry: 15, technology: 15, ideology: "Islamic Sultanate" },
+                        
+                        // Native American Nations
+                        "Iroquois Confederacy": { treasury: 20, military: 40, stability: 75, influence: 25, industry: 15, technology: 20, ideology: "Tribal Confederacy" },
+                        "Cherokee Nation": { treasury: 18, military: 35, stability: 70, influence: 20, industry: 12, technology: 15, ideology: "Tribal Government" },
+                        "Comanche": { treasury: 15, military: 45, stability: 65, influence: 15, industry: 10, technology: 12, ideology: "Tribal Government" },
+                        "Apache": { treasury: 12, military: 40, stability: 60, influence: 12, industry: 8, technology: 10, ideology: "Tribal Government" },
+                        "Aztec Remnants": { treasury: 20, military: 25, stability: 40, influence: 15, industry: 15, technology: 18, ideology: "Tribal Government" },
+                        
+                        // Oceania
+                        "Aboriginal Australia": { treasury: 10, military: 25, stability: 70, influence: 5, industry: 5, technology: 8, ideology: "Tribal Confederation" },
+                        "Maori": { treasury: 12, military: 30, stability: 65, influence: 8, industry: 8, technology: 10, ideology: "Tribal Confederation" },
+                        
+                        // Lesser European States
+                        "Venice": { treasury: 80, military: 35, stability: 75, influence: 60, industry: 70, technology: 65, ideology: "Merchant Republic" },
+                        "Papal States": { treasury: 60, military: 25, stability: 70, influence: 80, industry: 40, technology: 55, ideology: "Theocracy" },
+                        "Genoa": { treasury: 75, military: 30, stability: 70, influence: 55, industry: 65, technology: 60, ideology: "Merchant Republic" },
+                        "Naples": { treasury: 45, military: 35, stability: 55, influence: 40, industry: 40, technology: 45, ideology: "Absolute Monarchy" }
+                    },
+                    
+                    ww2: {
+                        // Major Allied Powers
+                        "United States": { treasury: 95, military: 90, stability: 90, influence: 95, industry: 95, technology: 90, ideology: "Federal Democracy" },
+                        "United Kingdom": { treasury: 85, military: 80, stability: 85, influence: 90, industry: 80, technology: 85, ideology: "Parliamentary Democracy" },
+                        "Soviet Union": { treasury: 70, military: 95, stability: 70, influence: 85, industry: 85, technology: 75, ideology: "Marxist-Leninist" },
+                        "Canada": { treasury: 70, military: 50, stability: 90, influence: 60, industry: 70, technology: 75, ideology: "Parliamentary Democracy" },
+                        "Australia": { treasury: 65, military: 45, stability: 85, influence: 50, industry: 60, technology: 70, ideology: "Parliamentary Democracy" },
+                        "South Africa": { treasury: 55, military: 40, stability: 65, influence: 35, industry: 50, technology: 55, ideology: "Parliamentary Democracy" },
+                        "India": { treasury: 35, military: 60, stability: 40, influence: 40, industry: 45, technology: 35, ideology: "Colonial Administration" },
+                        "Free France": { treasury: 30, military: 35, stability: 60, influence: 50, industry: 40, technology: 65, ideology: "Parliamentary Democracy" },
+                        "Brazil": { treasury: 40, military: 35, stability: 60, influence: 30, industry: 35, technology: 40, ideology: "Estado Novo" },
+                        "China": { treasury: 25, military: 70, stability: 30, influence: 50, industry: 30, technology: 25, ideology: "Nationalist Republic" },
+                        "Mexico": { treasury: 35, military: 30, stability: 55, influence: 25, industry: 30, technology: 35, ideology: "Presidential Republic" },
+                        "Ethiopia": { treasury: 20, military: 40, stability: 50, influence: 25, industry: 15, technology: 20, ideology: "Constitutional Monarchy" },
+                        "Poland": { treasury: 25, military: 45, stability: 40, influence: 30, industry: 35, technology: 40, ideology: "Government in Exile" },
+                        "Norway": { treasury: 40, military: 25, stability: 70, influence: 35, industry: 45, technology: 55, ideology: "Government in Exile" },
+                        "Netherlands": { treasury: 50, military: 30, stability: 65, influence: 45, industry: 55, technology: 60, ideology: "Government in Exile" },
+                        "Belgium": { treasury: 45, military: 25, stability: 60, influence: 40, industry: 50, technology: 55, ideology: "Government in Exile" },
+                        "Yugoslavia": { treasury: 20, military: 55, stability: 35, influence: 25, industry: 25, technology: 30, ideology: "Partisan Republic" },
+                        "Greece": { treasury: 25, military: 40, stability: 45, influence: 30, industry: 25, technology: 35, ideology: "Parliamentary Democracy" },
+                        
+                        // Axis Powers
+                        "Nazi Germany": { treasury: 80, military: 95, stability: 60, influence: 80, industry: 90, technology: 85, ideology: "Fascism" },
+                        "Italy": { treasury: 45, military: 60, stability: 45, influence: 55, industry: 50, technology: 55, ideology: "Fascism" },
+                        "Japan": { treasury: 60, military: 85, stability: 70, influence: 70, industry: 75, technology: 70, ideology: "Militaristic Fascism" },
+                        "Hungary": { treasury: 35, military: 50, stability: 40, influence: 30, industry: 40, technology: 45, ideology: "Fascism" },
+                        "Romania": { treasury: 30, military: 45, stability: 35, influence: 25, industry: 35, technology: 40, ideology: "Fascism" },
+                        "Bulgaria": { treasury: 25, military: 40, stability: 40, influence: 20, industry: 30, technology: 35, ideology: "Fascism" },
+                        "Finland": { treasury: 40, military: 65, stability: 70, influence: 25, industry: 45, technology: 50, ideology: "Co-belligerent" },
+                        "Thailand": { treasury: 30, military: 40, stability: 55, influence: 20, industry: 25, technology: 30, ideology: "="China" data-ideology="One-Party State" d="M850,180 L1020,170 L1030,320 L840,330 Z"/>
+                        <path class="country modern-authoritarian" data-name="Russia" data-ideology="Authoritarian Republic" d="M630,60 L950,50 L960,240 L620,250 Z"/>
+                        
+                        <!-- North America -->
+                        <path class="country modern-democratic" data-name="Canada" data-ideology="Parliamentary Democracy" d="M80,40 L400,30 L410,120 L70,130 Z"/>
+                        <path class="country modern-mixed" data-name="Mexico" data-ideology="Federal Republic" d="M80,260 L200,255 L210,320 L70,325 Z"/>
+                        
+                        <!-- South America -->
+                        <path class="country modern-mixed" data-name="Brazil" data-ideology="Federal Republic" d="M280,320 L420,310 L430,470 L270,480 Z"/>
+                        <path class="country modern-mixed" data-name="Argentina" data-ideology="Federal Republic" d="M240,420 L320,415 L330,520 L230,525 Z"/>
+                        <path class="country modern-democratic" data-name="Chile" data-ideology="Presidential Republic" d="M220,400 L240,395 L250,540 L210,545 Z"/>
+                        <path class="country modern-mixed" data-name="Colombia" data-ideology="Unitary Republic" d="M220,300 L280,295 L290,350 L210,355 Z"/>
+                        <path class="country modern-authoritarian" data-name="Venezuela" data-ideology="Socialist Republic" d="M260,280 L320,275 L330,320 L250,325 Z"/>
+                        <path class="country modern-mixed" data-name="Peru" data-ideology="Unitary Republic" d="M200,360 L260,355 L270,420 L190,425 Z"/>
+                        <path class="country modern-democratic" data-name="Ecuador" data-ideology="Unitary Republic" d="M200,340 L240,335 L245,365 L205,370 Z"/>
+                        <path class="country modern-mixed" data-name="Bolivia" data-ideology="Plurinational State" d="M240,380 L280,375 L285,420 L245,425 Z"/>
+                        <path class="country modern-democratic" data-name="Uruguay" data-ideology="Unitary Republic" d="M320,450 L340,445 L345,470 L325,475 Z"/>
+                        <path class="country modern-mixed" data-name="Paraguay" data-ideology="Presidential Republic" d="M290,420 L320,415 L325,450 L295,455 Z"/>
+                        <path class="country modern-mixed" data-name="Guyana" data-ideology="Parliamentary Republic" d="M300,290 L320,285 L325,310 L305,315 Z"/>
+                        <path class="country modern-mixed" data-name="Suriname" data-ideology="Parliamentary Republic" d="M320,290 L340,285 L345,310 L325,315 Z"/>
+                        
+                        <!-- Western Europe -->
+                        <path class="country modern-democratic" data-name="United Kingdom" data-ideology="Parliamentary Monarchy" d="M480,100 L520,95 L530,130 L490,135 Z"/>
+                        <path class="country modern-democratic" data-name="France" data-ideology="Semi-Presidential Republic" d="M480,135 L520,130 L530,170 L490,175 Z"/>
+                        <path class="country modern-democratic" data-name="Germany" data-ideology="Federal Republic" d="M530,120 L570,115 L580,160 L540,165 Z"/>
+                        <path class="country modern-democratic" data-name="Italy" data-ideology="Parliamentary Republic" d="M540,165 L570,160 L580,210 L550,215 Z"/>
+                        <path class="country modern-democratic" data-name="Spain" data-ideology="Parliamentary Monarchy" d="M460,170 L500,165 L510,200 L470,205 Z"/>
+                        <path class="country modern-democratic" data-name="Portugal" data-ideology="Semi-Presidential Republic" d="M450,170 L470,165 L475,200 L455,205 Z"/>
+                        <path class="country modern-democratic" data-name="Netherlands" data-ideology="Parliamentary Monarchy" d="M520,115 L540,110 L545,130 L525,135 Z"/>
+                        <path class="country modern-democratic" data-name="Belgium" data-ideology="Federal Monarchy" d="M510,130 L530,125 L535,145 L515,150 Z"/>
+                        <path class="country modern-democratic" data-name="Switzerland" data-ideology="Federal Directorial Republic" d="M525,150 L545,145 L550,165 L530,170 Z"/>
+                        <path class="country modern-democratic" data-name="Austria" data-ideology="Federal Republic" d="M550,150 L580,145 L585,170 L555,175 Z"/>
+                        
+                        <!-- Northern Europe -->
+                        <path class="country modern-democratic" data-name="Sweden" data-ideology="Parliamentary Monarchy" d="M540,70 L570,65 L575,110 L545,115 Z"/>
+                        <path class="country modern-democratic" data-name="Norway" data-ideology="Parliamentary Monarchy" d="M520,60 L550,55 L555,100 L525,105 Z"/>
+                        <path class="country modern-democratic" data-name="Denmark" data-ideology="Parliamentary Monarchy" d="M530,100 L550,95 L555,115 L535,120 Z"/>
+                        <path class="country modern-democratic" data-name="Finland" data-ideology="Parliamentary Republic" d="M570,60 L600,55 L605,110 L575,115 Z"/>
+                        <path class="country modern-democratic" data-name="Iceland" data-ideology="Parliamentary Republic" d="M460,70 L480,65 L485,85 L465,90 Z"/>
+                        
+                        <!-- Eastern Europe -->
+                        <path class="country modern-democratic" data-name="Poland" data-ideology="Parliamentary Republic" d="M580,120 L620,115 L625,160 L585,165 Z"/>
+                        <path class="country modern-democratic" data-name="Czech Republic" data-ideology="Parliamentary Republic" d="M570,145 L595,140 L600,165 L575,170 Z"/>
+                        <path class="country modern-democratic" data-name="Slovakia" data-ideology="Parliamentary Republic" d="M595,150 L615,145 L620,170 L600,175 Z"/>
+                        <path class="country modern-mixed" data-name="Hungary" data-ideology="Hybrid Regime" d="M600,165 L625,160 L630,185 L605,190 Z"/>
+                        <path class="country modern-democratic" data-name="Slovenia" data-ideology="Parliamentary Republic" d="M580,170 L600,165 L605,185 L585,190 Z"/>
+                        <path class="country modern-democratic" data-name="Croatia" data-ideology="Parliamentary Republic" d="M600,185 L625,180 L630,210 L605,215 Z"/>
+                        <path class="country modern-democratic" data-name="Serbia" data-ideology="Parliamentary Republic" d="M625,190 L650,185 L655,215 L630,220 Z"/>
+                        <path class="country modern-mixed" data-name="Bosnia and Herzegovina" data-ideology="Federal Republic" d="M605,200 L630,195 L635,220 L610,225 Z"/>
+                        <path class="country modern-democratic" data-name="Montenegro" data-ideology="Parliamentary Republic" d="M625,210 L645,205 L650,225 L630,230 Z"/>
+                        <path class="country modern-democratic" data-name="North Macedonia" data-ideology="Parliamentary Republic" d="M640,220 L660,215 L665,235 L645,240 Z"/>
+                        <path class="country modern-democratic" data-name="Albania" data-ideology="Parliamentary Republic" d="M630,225 L650,220 L655,245 L635,250 Z"/>
+                        <path class="country modern-democratic" data-name="Greece" data-ideology="Parliamentary Republic" d="M650,230 L680,225 L690,265 L660,270 Z"/>
+                        <path class="country modern-mixed" data-name="Bulgaria" data-ideology="Parliamentary Republic" d="M660,200 L690,195 L695,230 L665,235 Z"/>
+                        <path class="country modern-mixed" data-name="Romania" data-ideology="Semi-Presidential Republic" d="M625,160 L665,155 L670,200 L630,205 Z"/>
+                        
+                        <!-- Baltic States -->
+                        <path class="country modern-democratic" data-name="Lithuania" data-ideology="Parliamentary Republic" d="M600,100 L625,95 L630,120 L605,125 Z"/>
+                        <path class="country modern-democratic" data-name="Latvia" data-ideology="Parliamentary Republic" d="M600,85 L625,80 L630,105 L605,110 Z"/>
+                        <path class="country modern-democratic" data-name="Estonia" data-ideology="Parliamentary Republic" d="M600,70 L625,65 L630,90 L605,95 Z"/>
+                        
+                        <!-- Former Soviet States -->
+                        <path class="country modern-authoritarian" data-name="Belarus" data-ideology="Presidential Republic" d="M625,120 L665,115 L670,150 L630,155 Z"/>
+                        <path class="country modern-mixed" data-name="Ukraine" data-ideology="Semi-Presidential Republic" d="M665,150 L720,145 L725,200 L670,205 Z"/>
+                        <path class="country modern-mixed" data-name="Moldova" data-ideology="Parliamentary Republic" d="M670,180 L690,175 L695,200 L675,205 Z"/>
+                        <path class="country modern-mixed" data-name="Georgia" data-ideology="Parliamentary Republic" d="M690,220 L720,215 L725,240 L695,245 Z"/>
+                        <path class="country modern-mixed" data-name="Armenia" data-ideology="Parliamentary Republic" d="M715,225 L735,220 L740,245 L720,250 Z"/>
+                        <path class="country modern-authoritarian" data-name="Azerbaijan" data-ideology="Presidential Republic" d="M735,230 L765,225 L770,255 L740,260 Z"/>
+                        
+                        <!-- Central Asia -->
+                        <path class="country modern-authoritarian" data-name="Kazakhstan" data-ideology="Presidential Republic" d="M720,180 L820,175 L825,240 L715,245 Z"/>
+                        <path class="country modern-authoritarian" data-name="Uzbekistan" data-ideology="Presidential Republic" d="M780,240 L820,235 L825,275 L785,280 Z"/>
+                        <path class="country modern-authoritarian" data-name="Turkmenistan" data-ideology="Presidential Republic" d="M750,250 L790,245 L795,285 L755,290 Z"/>
+                        <path class="country modern-authoritarian" data-name="Tajikistan" data-ideology="Presidential Republic" d="M820,250 L850,245 L855,275 L825,280 Z"/>
+                        <path class="country modern-mixed" data-name="Kyrgyzstan" data-ideology="Parliamentary Republic" d="M820,230 L850,225 L855,255 L825,260 Z"/>
+                        
+                        <!-- Middle East -->
+                        <path class="country modern-mixed" data-name="Turkey" data-ideology="Presidential Republic" d="M680,240 L740,235 L750,275 L690,280 Z"/>
+                        <path class="country modern-authoritarian" data-name="Syria" data-ideology="Presidential Republic" d="M720,260 L750,255 L755,285 L725,290 Z"/>
+                        <path class="country modern-democratic" data-name="Israel" data-ideology="Parliamentary Democracy" d="M720,285 L735,280 L740,305 L725,310 Z"/>
+                        <path class="country modern-mixed" data-name="Palestine" data-ideology="Semi-Presidential Republic" d="M725,285 L740,280 L745,305 L730,310 Z"/>
+                        <path class="country modern-mixed" data-name="Lebanon" data-ideology="Parliamentary Republic" d="M735,270 L750,265 L755,285 L740,290 Z"/>
+                        <path class="country modern-mixed" data-name="Jordan" data-ideology="Constitutional Monarchy" d="M740,290 L765,285 L770,315 L745,320 Z"/>
+                        <path class="country modern-mixed" data-name="Iraq" data-ideology="Parliamentary Republic" d="M750,280 L790,275 L795,325 L755,330 Z"/>
+                        <path class="country modern-authoritarian" data-name
